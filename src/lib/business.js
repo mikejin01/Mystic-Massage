@@ -188,9 +188,6 @@ export const IMAGES = {
 	// CSS mask so the page can colour it per background
 	logoMark: `${ASSETS}/brand/logo-mark.svg`,
 	hero: `${IMG}/hero.jpg`,
-	// Optional: drop a muted, faststart MP4 in static/assets/ and set its path
-	// here — it fades in over the hero still (skipped for reduced motion).
-	heroVideo: '',
 	about: `${IMG}/about.jpg`,
 	outcalls: `${IMG}/feature-hot-stone.jpg`,
 	details: [1, 2, 3, 4].map((n) => `${IMG}/detail-${n}.jpg`)

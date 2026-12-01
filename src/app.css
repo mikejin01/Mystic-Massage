@@ -111,6 +111,9 @@ body{
 
 @media(max-width:560px){
   .form-grid{grid-template-columns:1fr}
+  /* 16px stops iOS Safari zooming the page when a field is tapped */
+  .field input,.field select,.field textarea{font-size:16px}
+  .modal-inner{padding:26px 22px 24px}
 }
 
 @media(prefers-reduced-motion:reduce){

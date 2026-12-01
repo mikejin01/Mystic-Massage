@@ -13,6 +13,8 @@ const phone = PHONE.display.replace(' ', ' ');
 export const COPY = {
 	announcement: {
 		text: 'By appointment — text, call, or WhatsApp to book.',
+		// phones: one line
+		short: 'Text, call, or WhatsApp',
 		cta: PHONE.display
 	},
 	nav: [
@@ -35,10 +37,11 @@ export const COPY = {
 		introTitle: 'A calm room upstairs on Union Street.',
 		sub: 'Relaxing, therapeutic, and hot stone massage, reflexology, and Reiki in a private, spotless room on Union Street — or at your home or hotel anywhere in NYC.',
 		view: 'See Services',
-		scroll: 'Scroll',
 		// visually hidden SEO H1
 		h1: `${NAME} — Massage Studio in Flushing, Queens, NY`,
-		imageAlt: 'A guest resting face-down during a massage in a softly lit room'
+		imageAlt: 'A guest resting face-down during a massage in a softly lit room',
+		// proof points under the hero buttons (the first links to Google)
+		trust: [`${RATING.score} on ${RATING.source} · ${RATING.count} reviews`, 'Women- & Latina-owned', 'Out-calls across NYC']
 	},
 	about: {
 		eyebrow: 'About Mystic',

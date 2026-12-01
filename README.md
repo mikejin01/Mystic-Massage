@@ -89,7 +89,3 @@ service's Book button preselects it; "Book an Out-call" preselects a visit.
 deploys on every push to `main`. One-time setup: **Settings → Pages → Build and
 deployment → Source: GitHub Actions**. The base path (`/<repo>`) is resolved
 automatically, so the project-page subpath works without edits.
-
-Optional hero video: put a muted, faststart MP4 in `static/assets/` and set
-`IMAGES.heroVideo` in `business.js`. It fades in over the hero photo (not for
-reduced-motion visitors).

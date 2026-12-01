@@ -13,7 +13,6 @@
 	// Announcement → Header → Hero → About (band) → Marquee → Reviews →
 	// Services (band) → Visit → Out-calls → Footer (band).
 	// All styles are scoped il-*; only the booking modal's live in app.css.
-	import { onMount } from 'svelte';
 	import { openBooking } from '$lib/booking.svelte.js';
 	import { reveal, scrolled } from '$lib/actions.js';
 	import {
@@ -50,15 +49,6 @@
 	$effect(() => {
 		document.body.style.overflow = navOpen ? 'hidden' : '';
 		return () => (document.body.style.overflow = '');
-	});
-
-	/* ---------- optional hero video (fades in over the still once playable) ----------
-	   Rendered only after mount, only when IMAGES.heroVideo is set, and never
-	   for prefers-reduced-motion guests, who keep the still. */
-	let allowMotion = $state(false);
-	let videoReady = $state(false);
-	onMount(() => {
-		allowMotion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	});
 
 	/* ---------- marquee strip ----------
@@ -201,7 +191,8 @@
 	{#if annOpen}
 		<div class="il-announce">
 			<p>
-				<span>{C.announcement.text}</span>
+				<span class="il-announce-long">{C.announcement.text}</span>
+				<span class="il-announce-short">{C.announcement.short}</span>
 				<a href={PHONE.tel}>{C.announcement.cta}</a>
 			</p>
 			<button class="il-announce-x" onclick={() => (annOpen = false)} aria-label="Dismiss">
@@ -266,51 +257,40 @@
 	</header>
 
 	<main>
-		<!-- ============================== HERO ============================== -->
+		<!-- ============================== HERO ==============================
+		     Storybook collage: centred copy over a fan of three photos — an arch
+		     in the middle, two tilted photo cards, leaf sprigs. -->
 		<section class="il-hero">
 			<h1 class="il-sr-only">{C.hero.h1}</h1>
-
-			<div class="il-hero-stage">
-				<div class="il-hero-ring" aria-hidden="true">{@render sprig()}</div>
-				<div class="il-hero-frame">
-					<img class="il-hero-poster" src={IMAGES.hero} alt={C.hero.imageAlt} fetchpriority="high" />
-					{#if allowMotion && IMAGES.heroVideo}
-						<!-- svelte-ignore a11y_media_has_caption -->
-						<video
-							class:ready={videoReady}
-							autoplay
-							muted
-							loop
-							playsinline
-							preload="auto"
-							oncanplay={() => (videoReady = true)}
-						>
-							<source src={IMAGES.heroVideo} type="video/mp4" />
-						</video>
-					{/if}
-				</div>
-				<p class="il-hero-title" aria-hidden="true">
-					<span class="w1">{C.hero.line1}</span>
-					<span class="w2">{C.hero.line2}</span>
-				</p>
-				<div class="il-hero-squiggle" aria-hidden="true">{@render squiggle()}</div>
-				<div class="il-hero-sparkle" aria-hidden="true">{@render sparkle()}</div>
-			</div>
-
-			<div class="il-intro-blob" aria-hidden="true">{@render clover()}</div>
-			<div class="il-hero-intro" use:reveal>
-				<span class="il-intro-spark" aria-hidden="true">{@render sparkle()}</span>
+			<div class="il-hero-copy">
+				<span class="il-hero-spark" aria-hidden="true">{@render sparkle()}</span>
 				<p class="il-eyebrow">{C.hero.eyebrow}</p>
-				<h2 class="il-title il-intro-title">{C.hero.introTitle}</h2>
+				<p class="il-hero-title" aria-hidden="true">
+					<span>{C.hero.line1}</span>
+					<em>{C.hero.line2}</em>
+				</p>
 				<p class="il-hero-sub">{C.hero.sub}</p>
 				<div class="il-hero-cta">
 					<button class="il-btn il-btn-fill" onclick={() => openBooking()}>{C.book}</button>
 					<a class="il-btn" href="#services">{C.hero.view}</a>
 				</div>
-				<a class="il-scroll" href="#about">
-					<span>{C.hero.scroll}</span>
-					<svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 v22 M12 25 l-6 -7 M12 25 l6 -7" /></svg>
-				</a>
+				<ul class="il-hero-trust">
+					<li>
+						<a href={LINKS.google} target="_blank" rel="noopener noreferrer">
+							<span class="il-stars" aria-hidden="true">★★★★★</span>{C.hero.trust[0]}
+						</a>
+					</li>
+					{#each C.hero.trust.slice(1) as item}
+						<li>{item}</li>
+					{/each}
+				</ul>
+			</div>
+			<div class="il-hero-collage">
+				<div class="il-hero-card left"><img src={IMAGES.details[0]} alt="" /></div>
+				<div class="il-hero-arch"><img src={IMAGES.hero} alt={C.hero.imageAlt} fetchpriority="high" /></div>
+				<div class="il-hero-card right"><img src={IMAGES.details[2]} alt="" /></div>
+				<div class="il-hero-sprig left" aria-hidden="true">{@render sprig()}</div>
+				<div class="il-hero-sprig right" aria-hidden="true">{@render sprig()}</div>
 			</div>
 		</section>
 
@@ -789,6 +769,9 @@
 		font-size: 12.5px;
 		letter-spacing: 0.04em;
 	}
+	.il-announce-short {
+		display: none;
+	}
 	.il-announce p {
 		margin: 0;
 		line-height: 1.5;
@@ -1019,187 +1002,161 @@
 	}
 
 	/* ================================================================
-	   HERO
+	   HERO — storybook collage
 	   ================================================================ */
 	.il-hero {
 		position: relative;
-		padding: clamp(40px, 5vw, 64px) var(--rail) clamp(64px, 8vw, 104px);
+		padding: clamp(24px, 3.6vw, 48px) var(--rail) clamp(52px, 6vw, 84px);
+		text-align: center;
 	}
-	/* Same rail + content column as every other section — only the display
-	   type overhangs, into the gutter, never past it. */
-	.il-hero-stage {
+	.il-hero-copy {
 		position: relative;
-		max-width: var(--maxw);
+		max-width: 980px;
 		margin: 0 auto;
 	}
-	.il-hero-frame {
-		position: relative;
-		border-radius: clamp(20px, 2.4vw, 30px);
-		overflow: hidden;
-		aspect-ratio: 16 / 6.8;
-		min-height: 340px;
-		background: var(--cream-2);
-	}
-	.il-hero-frame img,
-	.il-hero-frame video {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.il-hero-frame video {
-		opacity: 0;
-		transition: opacity 0.9s ease;
-	}
-	.il-hero-frame video.ready {
-		opacity: 1;
-	}
 	.il-hero-title {
-		position: absolute;
-		inset: 0;
-		margin: 0;
-		pointer-events: none;
 		font-family: var(--display);
-		line-height: 0.9;
-	}
-	.il-hero-title .w1 {
-		position: absolute;
-		top: 0;
-		left: clamp(-30px, -1.5vw, -10px);
-		transform: translateY(-46%);
-		font-size: clamp(76px, 12.5vw, 190px);
 		font-weight: 600;
-		letter-spacing: -0.015em;
-		color: var(--plum);
+		font-size: clamp(42px, 5.4vw, 76px);
+		line-height: 0.98;
+		letter-spacing: -0.012em;
+		color: var(--plum-deep);
+		margin: 0 0 18px;
 	}
-	.il-hero-title .w2 {
-		position: absolute;
-		right: clamp(-30px, -1.5vw, -10px); /* overhangs into the gutter */
-		bottom: 0;
-		transform: translateY(34%);
+	.il-hero-title em {
 		font-style: italic;
-		font-size: clamp(52px, 8.4vw, 130px);
 		font-weight: 500;
 		color: var(--orchid);
 	}
-	.il-hero-squiggle {
-		position: absolute;
-		left: clamp(-52px, -3vw, -20px);
-		bottom: -16%;
-		width: clamp(34px, 4vw, 56px);
-		color: var(--lilac);
-		transform: rotate(10deg);
-	}
-	.il-hero-squiggle :global(svg) {
-		width: 100%;
-	}
-	.il-hero-ring {
-		position: absolute;
-		top: clamp(-36px, -2.4vw, -16px);
-		right: clamp(40px, 6vw, 110px);
-		width: clamp(64px, 7vw, 110px);
-		color: var(--orchid);
-		opacity: 0.85;
-		transform: rotate(-8deg);
-	}
-	.il-hero-ring :global(svg) {
-		width: 100%;
-	}
-	.il-hero-sparkle {
-		position: absolute;
-		top: -9%;
-		right: clamp(10px, 1.6vw, 40px);
-		width: clamp(34px, 3.6vw, 52px);
-		color: var(--orchid);
-		animation: il-float 6s ease-in-out infinite alternate;
-	}
-	.il-hero-sparkle :global(svg) {
-		width: 100%;
-	}
-	@keyframes il-float {
-		from {
-			translate: 0 -5px;
-			rotate: -4deg;
-		}
-		to {
-			translate: 0 7px;
-			rotate: 6deg;
-		}
-	}
-	.il-hero-intro {
-		position: relative;
-		max-width: 700px;
-		margin: clamp(64px, 8vw, 112px) auto 0;
-		text-align: center;
-	}
-	.il-intro-title {
-		font-size: clamp(30px, 3.6vw, 46px);
-		margin-bottom: 14px;
-	}
-	.il-intro-spark {
-		position: absolute;
-		top: -34px;
-		right: clamp(10px, 6vw, 46px);
-		width: clamp(26px, 2.6vw, 36px);
-		color: var(--orchid);
-		transform: rotate(10deg);
-	}
-	.il-intro-spark :global(svg) {
-		width: 100%;
-	}
-	.il-intro-blob {
-		position: absolute;
-		left: clamp(-90px, -4vw, -34px);
-		bottom: 4%;
-		width: clamp(130px, 15vw, 210px);
-		color: var(--lilac-pale);
-		z-index: -1;
-		transform: rotate(14deg);
-	}
-	.il-intro-blob :global(svg) {
-		width: 100%;
-	}
 	.il-hero-sub {
-		font-size: clamp(15px, 1.5vw, 16.5px);
+		font-size: clamp(15px, 1.25vw, 16.5px);
+		line-height: 1.8;
 		max-width: 56ch;
-		margin: 0 auto 30px;
+		margin: 0 auto 26px;
 	}
 	.il-hero-cta {
 		display: flex;
 		justify-content: center;
-		gap: 16px;
+		gap: 14px;
 		flex-wrap: wrap;
 	}
-	.il-scroll {
-		margin-top: clamp(36px, 5vw, 56px);
-		display: inline-flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 2px;
+	.il-hero-trust {
+		list-style: none;
+		display: flex;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 6px 18px;
+		margin: 20px 0 0;
+		padding: 0;
+		font-size: 12.5px;
 		color: var(--ink-soft);
-		font-size: 11px;
-		letter-spacing: 0.28em;
-		text-transform: uppercase;
-		text-decoration: none;
 	}
-	.il-scroll svg {
-		width: 16px;
-		height: 22px;
-		animation: il-bob 2.4s var(--ease) infinite;
+	.il-hero-trust li {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
 	}
-	@keyframes il-bob {
-		0%,
-		100% {
-			translate: 0 0;
-		}
-		50% {
-			translate: 0 7px;
-		}
+	.il-hero-trust li + li::before {
+		content: '✦';
+		font-size: 9px;
+		color: var(--orchid);
+	}
+	.il-hero-trust a {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: rgba(94, 43, 136, 0.3);
+		text-underline-offset: 4px;
+	}
+	.il-hero-trust a:hover {
+		color: var(--plum-deep);
+	}
+	.il-hero-trust .il-stars {
+		font-size: 12px;
+		letter-spacing: 0.12em;
+	}
+	.il-hero-spark {
+		position: absolute;
+		top: -8px;
+		right: 3%;
+		width: 36px;
+		color: var(--orchid);
+		transform: rotate(10deg);
+	}
+	.il-hero-collage {
+		position: relative;
+		max-width: 1000px;
+		height: clamp(250px, 26vw, 330px);
+		margin: clamp(30px, 3.6vw, 46px) auto 0;
+	}
+	.il-hero-arch {
+		position: absolute;
+		z-index: 2;
+		left: 50%;
+		bottom: 0;
+		width: 50%;
+		height: 100%;
+		transform: translateX(-50%);
+		border-radius: 999px 999px 26px 26px;
+		overflow: hidden;
+		background: var(--cream-2);
+		box-shadow: 0 30px 56px -34px rgba(40, 16, 58, 0.6);
+	}
+	.il-hero-card {
+		position: absolute;
+		z-index: 1;
+		bottom: 4%;
+		width: 22%;
+		aspect-ratio: 4 / 5;
+		padding: 9px;
+		background: var(--card);
+		border-radius: 20px;
+		box-shadow: 0 22px 44px -26px rgba(40, 16, 58, 0.55);
+	}
+	.il-hero-arch img,
+	.il-hero-card img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.il-hero-arch img {
+		object-position: 60% center;
+	}
+	.il-hero-card img {
+		border-radius: 13px;
+	}
+	.il-hero-card.left {
+		left: 8%;
+		rotate: -7deg;
+	}
+	.il-hero-card.right {
+		right: 8%;
+		rotate: 6deg;
+	}
+	.il-hero-sprig {
+		position: absolute;
+		z-index: 3;
+		top: 6%;
+		width: 74px;
+		color: var(--orchid);
+	}
+	.il-hero-sprig.left {
+		left: 0;
+		transform: rotate(-24deg);
+	}
+	.il-hero-sprig.right {
+		right: 0;
+		transform: scaleX(-1) rotate(-24deg);
+	}
+	.il-hero-spark :global(svg),
+	.il-hero-sprig :global(svg) {
+		width: 100%;
 	}
 
 	/* ================================================================
-	   ABOUT — plum wave band
+	   ABOUT — violet wave band
 	   ================================================================ */
 	.il-about-blob {
 		position: absolute;
@@ -1331,7 +1288,7 @@
 	}
 
 /* ================================================================
-	   MENU — plum band with cream menu cards
+	   SERVICES — violet band with cream menu cards
 	   ================================================================ */
 	.il-price-grid {
 		max-width: var(--maxw);
@@ -1736,7 +1693,7 @@
 	}
 
 	/* ================================================================
-	   COUPLES — gradient band + big card
+	   OUT-CALLS — gradient band + big card
 	   ================================================================ */
 	.il-offer-band {
 		position: relative;
@@ -1989,9 +1946,6 @@
 		.il-logo {
 			justify-self: start;
 		}
-		.il-hero-frame {
-			aspect-ratio: 16 / 9;
-		}
 		.il-price-grid,
 		.il-visit-grid,
 		.il-about-inner {
@@ -2015,9 +1969,55 @@
 		}
 	}
 
+	@media (max-width: 860px) {
+		/* hero collage: the arch and cards take more of a narrow row */
+		.il-hero-collage {
+			height: clamp(220px, 58vw, 300px);
+		}
+		.il-hero-arch {
+			width: 62%;
+		}
+		.il-hero-card {
+			width: 31%;
+		}
+		.il-hero-card.left {
+			left: 0;
+		}
+		.il-hero-card.right {
+			right: 0;
+		}
+		.il-hero-sprig {
+			top: -12%;
+			width: 54px;
+		}
+		.il-hero-sprig.left {
+			left: 2%;
+		}
+		.il-hero-sprig.right {
+			right: 2%;
+		}
+	}
+
 	@media (max-width: 700px) {
-		/* the bar is tight at 390px — trim gaps and control widths so the
-		   Book button never pushes past the rail */
+		/* ---------- announcement: one line ---------- */
+		.il-announce {
+			font-size: 11.5px;
+			padding: 8px 44px;
+		}
+		.il-announce-long {
+			display: none;
+		}
+		.il-announce-short {
+			display: inline;
+		}
+		.il-announce a {
+			display: inline-block;
+			padding: 4px 2px;
+			margin-left: 0.6em;
+		}
+
+		/* ---------- header: tight at 360–390px, so trim gaps and widths
+		   so the Book button never pushes past the rail ---------- */
 		.il-header-inner {
 			gap: 10px;
 		}
@@ -2049,86 +2049,139 @@
 		.il-btn-sm.il-book {
 			padding: 10px 15px;
 		}
-		.il-hero-frame {
-			aspect-ratio: 4 / 4.4;
-			min-height: 0;
+
+		/* ---------- hero ---------- */
+		.il-hero-title {
+			font-size: clamp(38px, 11.4vw, 50px);
 		}
-		.il-hero-title .w1 {
-			font-size: clamp(56px, 16vw, 80px);
-			left: -8px;
+		/* "Unwind," / "a little deeper." — never "a little / deeper." */
+		.il-hero-title span,
+		.il-hero-title em {
+			display: block;
 		}
-		.il-hero-title .w2 {
-			font-size: clamp(32px, 10vw, 52px);
-			right: -8px;
+		.il-hero-sub {
+			font-size: 15px;
+			margin-bottom: 22px;
 		}
-		.il-hero-intro {
-			margin-top: clamp(44px, 12vw, 64px);
+		/* two equal buttons side by side */
+		.il-hero-cta {
+			gap: 10px;
+			flex-wrap: nowrap;
 		}
-		.il-hero-ring {
-			right: 24px;
-			width: 58px;
+		.il-hero-cta .il-btn {
+			flex: 1 1 0;
+			padding: 14px 10px;
+			letter-spacing: 0.14em;
 		}
-		.il-hero-squiggle {
-			left: -12px;
+		.il-hero-trust {
+			gap: 4px 14px;
+			font-size: 12px;
+		}
+		.il-hero-trust a {
+			padding: 4px 0;
+		}
+
+		/* ---------- tighter section rhythm ---------- */
+		.il-section {
+			padding-top: 56px;
+			padding-bottom: 56px;
+		}
+		.il-about-media {
+			max-width: 290px;
 		}
 		.il-stats {
 			grid-template-columns: repeat(2, 1fr);
 			gap: 22px 12px;
 		}
-		/* the wall stays a wall on phones — two tighter columns, smaller card
-		   type so a full quote still fits a ~165px measure */
+
+		/* ---------- reviews: a swipeable row instead of two thin columns ---------- */
 		.il-feed {
-			columns: 2;
+			columns: auto;
+			display: flex;
+			gap: 14px;
+			overflow-x: auto;
+			overscroll-behavior-x: contain;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--rail);
+			margin: 0 calc(-1 * var(--rail));
+			padding: 8px var(--rail) 22px;
+			scrollbar-width: none;
+		}
+		.il-feed::-webkit-scrollbar {
+			display: none;
+		}
+		.il-feed > * {
+			flex: 0 0 80%;
+			margin-bottom: 0;
+			scroll-snap-align: start;
+		}
+		/* photos fill the row height instead of keeping their wall ratio */
+		.il-feed > .il-feed-tile {
+			flex-basis: 64%;
+			aspect-ratio: auto !important;
 		}
 		.il-review {
-			padding: 16px 16px 14px;
-			border-radius: 18px;
+			padding: 22px 22px 18px;
 		}
 		.il-review blockquote {
-			font-size: 12.2px;
-			line-height: 1.7;
-			margin-bottom: 12px;
-		}
-		.il-review-stars {
-			font-size: 11px;
-			margin-bottom: 9px;
-		}
-		.il-gmark {
-			top: 14px;
-			right: 14px;
-			width: 15px;
-			height: 15px;
-		}
-		.il-review figcaption {
-			flex-direction: column;
-			gap: 0;
-		}
-		.il-review figcaption strong {
 			font-size: 14px;
+			line-height: 1.75;
 		}
-		.il-feed-tile {
-			border-radius: 18px;
+		.il-reviews-more {
+			margin-top: 18px;
 		}
+
+		/* ---------- services: no leaders, rows centred on the Book pill ---------- */
+		.il-price-dots {
+			display: none;
+		}
+		.il-price-card li {
+			align-items: center;
+			justify-content: space-between;
+			gap: 14px;
+		}
+
+		/* ---------- out-calls: stacked full-width buttons ---------- */
+		.il-offer-cta .il-btn {
+			width: 100%;
+		}
+		.il-map-directions {
+			padding: 4px 0;
+		}
+
+		/* ---------- footer: two columns instead of one long list ---------- */
 		.il-footer-grid {
-			grid-template-columns: 1fr;
-			text-align: center;
+			grid-template-columns: 1fr 1fr;
+			gap: 32px 20px;
+			text-align: left;
 		}
 		.il-footer-col ul {
-			align-items: center;
+			align-items: flex-start;
+			gap: 2px;
+		}
+		.il-footer-col a {
+			display: inline-block;
+			padding: 4px 0;
 		}
 		.il-footer-hours {
-			justify-content: center;
+			grid-template-columns: 1fr;
+			gap: 0;
 		}
-		.il-footer-note {
-			margin: 0 auto;
+		.il-footer-hours dd {
+			margin-bottom: 6px;
 		}
 		.il-footer-legal {
 			justify-content: center;
 			text-align: center;
 		}
-		.il-announce {
-			font-size: 11.5px;
-			padding: 8px 44px;
+	}
+
+	/* touch screens: no hover lifts that stick after a tap */
+	@media (hover: none) {
+		.il-btn:hover,
+		.il-review:hover,
+		.il-feed-tile:hover {
+			transform: none;
 		}
 	}
 </style>
