@@ -1,0 +1,2165 @@
+<script>
+	// MYSTIC MASSAGE — the whole one-page site, markup + scoped styles.
+	// Forked from the agency template's "Illustrative" theme (a warm storybook
+	// studio: cream paper, wave bands, chunky soft-serif display type, an
+	// oversized hero wordmark overlapping a rounded media panel, marquee
+	// strips, arch-top imagery, sparkle/squiggle/clover doodles, a wave-top
+	// footer), recoloured moonlit: cream paper, deep plum bands, moon gold.
+	//
+	// Facts come from $lib/business.js, sentences from $lib/copy.js — nothing
+	// here should hard-code a phone number, price, or business name.
+	// Every Book button opens BookingModal, which texts the request to the
+	// studio (no backend). Section order: Announcement → Header → Hero → About
+	// → Marquee → Massages → Menu → Visit → Reviews wall → Couples → Footer.
+	// All styles are scoped il-*; only the booking modal's live in app.css.
+	import { onMount } from 'svelte';
+	import { openBooking } from '$lib/booking.svelte.js';
+	import { reveal, scrolled } from '$lib/actions.js';
+	import {
+		NAME,
+		ADDRESS,
+		PHONE,
+		INSTAGRAM,
+		LINKS,
+		HOURS,
+		HOURS_NOTE,
+		SERVICES,
+		ADD_ONS,
+		REVIEWS,
+		IMAGES,
+		FEED,
+		formatTime
+	} from '$lib/business.js';
+	import { COPY as C } from '$lib/copy.js';
+
+	const hoursRows = HOURS.map((h) => ({
+		day: h.label,
+		time: `${formatTime(h.opens)} – ${formatTime(h.closes)}`
+	}));
+	// the wall says so out loud while any review is still a layout sample
+	const hasSamples = REVIEWS.some((r) => r.sample);
+
+	/* ---------- announcement bar ---------- */
+	let annOpen = $state(true);
+
+	/* ---------- nav ---------- */
+	let navOpen = $state(false);
+	const closeNav = () => (navOpen = false);
+	$effect(() => {
+		document.body.style.overflow = navOpen ? 'hidden' : '';
+		return () => (document.body.style.overflow = '');
+	});
+
+	/* ---------- optional hero video (fades in over the still once playable) ----------
+	   Rendered only after mount, only when IMAGES.heroVideo is set, and never
+	   for prefers-reduced-motion guests, who keep the still. */
+	let allowMotion = $state(false);
+	let videoReady = $state(false);
+	onMount(() => {
+		allowMotion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	});
+
+	/* ---------- marquee strips ----------
+	   A strip holds two identical halves and slides exactly one half (-50%)
+	   before snapping back, so the seam is invisible — but only if a half is at
+	   least as wide as the viewport. How many repeats that takes depends on the
+	   phrase and the window, so measure one span and repeat from that. Duration
+	   is measured too, keeping every strip at the same px/second. */
+	const MARQUEE_SPEED = 50; // px per second
+	let heroCopies = $state(4);
+	let reviewCopies = $state(12);
+
+	function marqueeFill(node, set) {
+		const measure = () => {
+			const unit = node.querySelector('span')?.getBoundingClientRect().width ?? 0;
+			if (!unit) return;
+			const copies = Math.max(2, Math.ceil(node.clientWidth / unit) + 1);
+			node.style.setProperty('--il-marquee-dur', `${(copies * unit) / MARQUEE_SPEED}s`);
+			set(copies);
+		};
+		const ro = new ResizeObserver(measure);
+		ro.observe(node);
+		// the display face lands after first paint and changes the span width
+		document.fonts?.ready.then(measure);
+		return { destroy: () => ro.disconnect() };
+	}
+</script>
+
+<!-- =============== reusable hand-drawn bits =============== -->
+<!-- brand mark: a crescent moon and a gold star inside a hand-drawn ring -->
+{#snippet mark(size = 34)}
+	<svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" focusable="false">
+		<circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2.2" />
+		<path d="M19.7 13A10 10 0 1 0 29.69 25.48 8 8 0 0 1 19.7 13Z" fill="currentColor" />
+		<path
+			d="M30.5 9.5c.4 2.2 1.3 3.1 3.5 3.5-2.2.4-3.1 1.3-3.5 3.5-.4-2.2-1.3-3.1-3.5-3.5 2.2-.4 3.1-1.3 3.5-3.5Z"
+			fill="var(--gold)"
+		/>
+	</svg>
+{/snippet}
+
+<!-- outline crescent with two stars — peeks out from behind the hero frame -->
+{#snippet moon()}
+	<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false">
+		<path d="M19.7 13A10 10 0 1 0 29.69 25.48 8 8 0 0 1 19.7 13Z" />
+		<circle cx="35" cy="9" r="1.7" fill="currentColor" stroke="none" />
+		<circle cx="8.5" cy="11" r="1.1" fill="currentColor" stroke="none" />
+	</svg>
+{/snippet}
+
+<!-- four-point sparkle with a companion dot -->
+{#snippet sparkle()}
+	<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+		<path d="M20 4 C21.8 13.5 26.5 18.2 36 20 C26.5 21.8 21.8 26.5 20 36 C18.2 26.5 13.5 21.8 4 20 C13.5 18.2 18.2 13.5 20 4 Z" />
+		<circle cx="40" cy="38" r="2.6" fill="currentColor" stroke="none" />
+	</svg>
+{/snippet}
+
+<!-- loose vertical squiggle -->
+{#snippet squiggle()}
+	<svg viewBox="0 0 60 190" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" aria-hidden="true" focusable="false">
+		<path d="M30 8 C8 34 52 52 30 78 C8 104 52 122 30 148 C19 161 22 174 32 182" />
+	</svg>
+{/snippet}
+
+<!-- soft clover / cloud blob -->
+{#snippet clover()}
+	<svg viewBox="0 0 120 120" fill="currentColor" aria-hidden="true" focusable="false">
+		<circle cx="38" cy="38" r="30" />
+		<circle cx="82" cy="38" r="30" />
+		<circle cx="38" cy="82" r="30" />
+		<circle cx="82" cy="82" r="30" />
+		<rect x="34" y="34" width="52" height="52" />
+	</svg>
+{/snippet}
+
+<!-- hand-drawn underline for card titles -->
+{#snippet underline()}
+	<svg class="il-underline" viewBox="0 0 150 12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true" focusable="false">
+		<path d="M4 8 C30 3 56 9 80 6 C104 3 128 8 146 5" />
+	</svg>
+{/snippet}
+
+<!-- organic wave band edge; flip=true turns it into a bottom edge -->
+{#snippet wave(color, flip = false)}
+	<div class="il-wave" class:flip aria-hidden="true" style="color:{color}">
+		<svg viewBox="0 0 1440 84" preserveAspectRatio="none" fill="currentColor">
+			<path
+				d="M0,52 C110,18 260,78 430,62 C590,47 670,8 830,20 C990,32 1070,80 1230,66 C1330,57 1395,34 1440,40 L1440,84 L0,84 Z"
+			/>
+		</svg>
+	</div>
+{/snippet}
+
+<!-- Google "G" mark -->
+{#snippet googleG()}
+	<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+		<path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" />
+		<path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.9 47 24.6z" />
+		<path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.8 24c0-1.6.3-3.1.8-4.6l-8-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z" />
+		<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z" />
+	</svg>
+{/snippet}
+
+<!-- Instagram glyph -->
+{#snippet igGlyph()}
+	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+		<rect x="3" y="3" width="18" height="18" rx="5.5" />
+		<circle cx="12" cy="12" r="4.2" />
+		<circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+	</svg>
+{/snippet}
+
+<div class="il-page">
+	<!-- ============================== ANNOUNCEMENT BAR ============================== -->
+	{#if annOpen}
+		<div class="il-announce">
+			<p>
+				<span>{C.announcement.text}</span>
+				<a href={PHONE.tel}>{C.announcement.cta}</a>
+			</p>
+			<button class="il-announce-x" onclick={() => (annOpen = false)} aria-label="Dismiss">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+			</button>
+		</div>
+	{/if}
+
+	<!-- ============================== HEADER ============================== -->
+	<header class="il-header" id="top" class:nav-open={navOpen} use:scrolled>
+		<div class="il-header-inner">
+			<button
+				class="il-hamburger"
+				aria-label="Toggle menu"
+				aria-expanded={navOpen}
+				onclick={() => (navOpen = !navOpen)}
+			>
+				<span></span><span></span><span></span>
+			</button>
+
+			<nav class="il-nav" aria-label="Primary">
+				{#each C.nav as link}
+					<a href={link.href}>{link.label}</a>
+				{/each}
+			</nav>
+
+			<a href="#top" class="il-logo" onclick={closeNav} aria-label="{NAME} — back to top">
+				{@render mark(34)}
+				<span class="il-logo-text">
+					<span class="il-wordmark">{C.wordmark}</span>
+					<span class="il-logo-sub">{C.logoSub}</span>
+				</span>
+			</a>
+
+			<div class="il-header-right">
+				<a class="il-header-phone" href={PHONE.tel}>{PHONE.display}</a>
+				<button
+					class="il-btn il-btn-fill il-btn-sm il-book"
+					onclick={() => {
+						openBooking();
+						closeNav();
+					}}
+				>
+					<span class="il-book-long">{C.book}</span>
+					<span class="il-book-short">{C.bookShort}</span>
+				</button>
+			</div>
+		</div>
+
+		{#if navOpen}
+			<!-- full-screen mobile menu -->
+			<div class="il-menu">
+				<nav aria-label="Menu">
+					{#each C.nav as link}
+						<a href={link.href} onclick={closeNav}>{link.label}</a>
+					{/each}
+				</nav>
+				<a class="il-menu-phone" href={PHONE.tel}>{C.visit.labels.call} · {PHONE.display}</a>
+				<div class="il-menu-deco" aria-hidden="true">{@render sparkle()}</div>
+			</div>
+		{/if}
+	</header>
+
+	<main>
+		<!-- ============================== HERO ============================== -->
+		<section class="il-hero">
+			<h1 class="il-sr-only">{C.hero.h1}</h1>
+
+			<div class="il-hero-stage">
+				<div class="il-hero-ring" aria-hidden="true">{@render moon()}</div>
+				<div class="il-hero-frame">
+					<img class="il-hero-poster" src={IMAGES.hero} alt={C.hero.imageAlt} fetchpriority="high" />
+					{#if allowMotion && IMAGES.heroVideo}
+						<!-- svelte-ignore a11y_media_has_caption -->
+						<video
+							class:ready={videoReady}
+							autoplay
+							muted
+							loop
+							playsinline
+							preload="auto"
+							oncanplay={() => (videoReady = true)}
+						>
+							<source src={IMAGES.heroVideo} type="video/mp4" />
+						</video>
+					{/if}
+				</div>
+				<p class="il-hero-title" aria-hidden="true">
+					<span class="w1">{C.hero.line1}</span>
+					<span class="w2">{C.hero.line2}</span>
+				</p>
+				<div class="il-hero-squiggle" aria-hidden="true">{@render squiggle()}</div>
+				<div class="il-hero-sparkle" aria-hidden="true">{@render sparkle()}</div>
+			</div>
+
+			<div class="il-intro-blob" aria-hidden="true">{@render clover()}</div>
+			<div class="il-hero-intro" use:reveal>
+				<span class="il-intro-spark" aria-hidden="true">{@render sparkle()}</span>
+				<p class="il-eyebrow">{C.hero.eyebrow}</p>
+				<h2 class="il-title il-intro-title">{C.hero.introTitle}</h2>
+				<p class="il-hero-sub">{C.hero.sub}</p>
+				<div class="il-hero-cta">
+					<button class="il-btn il-btn-fill" onclick={() => openBooking()}>{C.book}</button>
+					<a class="il-btn" href="#menu">{C.hero.view}</a>
+				</div>
+				<a class="il-scroll" href="#about">
+					<span>{C.hero.scroll}</span>
+					<svg viewBox="0 0 24 30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 v22 M12 25 l-6 -7 M12 25 l6 -7" /></svg>
+				</a>
+			</div>
+		</section>
+
+		<!-- ============================== ABOUT ============================== -->
+		{@render wave('var(--plum)')}
+		<section class="il-band il-about" id="about">
+			<div class="il-about-blob" aria-hidden="true">{@render clover()}</div>
+			<div class="il-about-inner" use:reveal>
+				<div class="il-about-media">
+					<div class="il-about-card">
+						<img src={IMAGES.about} alt={C.about.imageAlt} loading="lazy" />
+					</div>
+					<div class="il-about-media-sparkle" aria-hidden="true">{@render sparkle()}</div>
+				</div>
+				<div class="il-about-copy">
+					<p class="il-eyebrow il-eyebrow-onband">{C.about.eyebrow}</p>
+					<h2 class="il-title il-title-onband">{C.about.title}</h2>
+					{#each C.about.paragraphs as p}
+						<p class="il-about-p">{p}</p>
+					{/each}
+					<p class="il-about-quote">{C.about.quote}</p>
+					<a class="il-btn il-btn-cream" href="#visit">{C.about.cta}</a>
+				</div>
+			</div>
+			<ul class="il-stats" use:reveal>
+				{#each C.about.stats as s}
+					<li>
+						<span class="il-stat-n">{s.stat}</span>
+						<span class="il-stat-l">{s.label}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+		{@render wave('var(--plum)', true)}
+
+		<!-- ============================== MARQUEE ============================== -->
+		<div class="il-marquee" aria-hidden="true" use:marqueeFill={(n) => (heroCopies = n)}>
+			<div class="il-marquee-track">
+				{#each [0, 1] as half (half)}
+					<div class="il-marquee-half">
+						{#each { length: heroCopies }, i (i)}
+							<span>{C.marquee.join('  ✦  ')}&nbsp; ✦ &nbsp;</span>
+						{/each}
+					</div>
+				{/each}
+			</div>
+		</div>
+
+		<!-- ============================== MASSAGES ============================== -->
+		<section class="il-section il-treatments" id="massages">
+			<div class="il-section-head" use:reveal>
+				<span class="il-head-spark" aria-hidden="true">{@render sparkle()}</span>
+				<p class="il-eyebrow">{C.massages.eyebrow}</p>
+				<h2 class="il-title">{C.massages.title}</h2>
+				<p class="il-intro">{C.massages.intro}</p>
+			</div>
+			<div class="il-cards" use:reveal>
+				{#each C.massages.cards as card}
+					<article class="il-card">
+						<button
+							class="il-card-media"
+							onclick={() => openBooking(card.service)}
+							aria-label="{card.title} — {C.massages.pill}"
+						>
+							<img src={card.img} alt={card.alt} loading="lazy" />
+						</button>
+						<h3 class="il-card-title">
+							{card.title}
+							{@render underline()}
+						</h3>
+						<p class="il-card-line">{card.line}</p>
+						<button class="il-btn il-btn-sm" onclick={() => openBooking(card.service)}>{C.massages.pill}</button>
+					</article>
+				{/each}
+			</div>
+		</section>
+
+		<!-- ============================== MENU & PRICES ============================== -->
+		{@render wave('var(--plum)')}
+		<section class="il-band il-pricing" id="menu">
+			<div class="il-section-head" use:reveal>
+				<p class="il-eyebrow il-eyebrow-onband">{C.menu.eyebrow}</p>
+				<h2 class="il-title il-title-onband">{C.menu.title}</h2>
+			</div>
+			<div class="il-price-grid" use:reveal>
+				<div class="il-price-card">
+					<ul>
+						{#each SERVICES as s (s.id)}
+							<li>
+								<span class="il-price-name">
+									{s.name}
+									<span class="il-price-note">{s.note}</span>
+								</span>
+								<span class="il-price-dots" aria-hidden="true"></span>
+								<span class="il-price-opts">
+									{#each s.prices as p}
+										<span class="il-price-opt">
+											<span class="il-price-min">{p.min} min</span>
+											<span class="il-price-val">${p.price}</span>
+										</span>
+									{/each}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+				<div class="il-price-side">
+					<div class="il-price-card">
+						<h3>{C.menu.addOnsTitle}</h3>
+						<ul>
+							{#each ADD_ONS as a}
+								<li>
+									<span class="il-price-name">{a.name}</span>
+									<span class="il-price-dots" aria-hidden="true"></span>
+									<span class="il-price-val">+${a.price}</span>
+								</li>
+							{/each}
+						</ul>
+						<p class="il-price-foot">{C.menu.addOnsNote}</p>
+					</div>
+					<button class="il-btn il-btn-cream" onclick={() => openBooking()}>{C.book}</button>
+				</div>
+			</div>
+		</section>
+		{@render wave('var(--plum)', true)}
+
+		<!-- ============================== VISIT ============================== -->
+		<section class="il-section il-visit" id="visit">
+			<div class="il-section-head" use:reveal>
+				<p class="il-eyebrow">{C.visit.eyebrow}</p>
+				<h2 class="il-title">{C.visit.title}</h2>
+			</div>
+			<div class="il-visit-grid" use:reveal>
+				<div class="il-visit-info">
+					<address class="il-address">
+						{ADDRESS.lines[0]}<br />{ADDRESS.lines[1]}
+					</address>
+					<p class="il-address-note">{ADDRESS.unitNote}</p>
+
+					<ul class="il-contact-list">
+						<li>
+							<span class="il-contact-label">{C.visit.labels.call}</span>
+							<a href={PHONE.tel}>{PHONE.display}</a>
+						</li>
+						<li>
+							<span class="il-contact-label">{C.visit.labels.instagram}</span>
+							<a href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer">{INSTAGRAM.handle}</a>
+						</li>
+					</ul>
+
+					<div class="il-hours">
+						<h3>{C.visit.hoursTitle}</h3>
+						<table>
+							<tbody>
+								{#each hoursRows as row}
+									<tr><td>{row.day}</td><td>{row.time}</td></tr>
+								{/each}
+							</tbody>
+						</table>
+						<p class="il-hours-note">{HOURS_NOTE}</p>
+					</div>
+
+					<p class="il-transit">{ADDRESS.transit}</p>
+
+					<div class="il-visit-cta">
+						<button class="il-btn il-btn-fill" onclick={() => openBooking()}>{C.visit.bookOnline}</button>
+						<a class="il-btn" href={PHONE.sms}>{C.visit.text}</a>
+					</div>
+				</div>
+
+				<div class="il-visit-map">
+					<div class="il-map-frame">
+						<iframe
+							title="Map — {NAME}, {ADDRESS.oneLine}"
+							src={LINKS.mapEmbed}
+							loading="lazy"
+							referrerpolicy="no-referrer-when-downgrade"
+						></iframe>
+					</div>
+					<a class="il-map-directions" href={LINKS.directions} target="_blank" rel="noopener noreferrer">
+						{C.visit.directions} ↗
+					</a>
+					<div class="il-map-sparkle" aria-hidden="true">{@render sparkle()}</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================== REVIEWS ============================== -->
+		<div class="il-marquee il-marquee-soft" aria-hidden="true" use:marqueeFill={(n) => (reviewCopies = n)}>
+			<div class="il-marquee-track">
+				{#each [0, 1] as half (half)}
+					<div class="il-marquee-half">
+						{#each { length: reviewCopies }, i (i)}
+							<span>{C.reviews.marquee}&nbsp; ✦ &nbsp;</span>
+						{/each}
+					</div>
+				{/each}
+			</div>
+		</div>
+		<section class="il-section il-reviews" id="reviews">
+			<div class="il-section-head" use:reveal>
+				<span class="il-head-spark left" aria-hidden="true">{@render sparkle()}</span>
+				<p class="il-eyebrow">{C.reviews.eyebrow}</p>
+				<h2 class="il-title">{C.reviews.title}</h2>
+				{#if hasSamples}
+					<p class="il-reviews-sub">{C.reviews.sampleNote}</p>
+				{/if}
+			</div>
+			<!-- one wall: written reviews and still-life photos interleaved
+			     (order + tile ratios come from FEED in business.js) -->
+			<div class="il-feed" use:reveal>
+				{#each FEED as tile (tile.kind + tile.i)}
+					{#if tile.kind === 'review'}
+						{@const r = REVIEWS[tile.i]}
+						{#if r}
+							<figure class="il-review">
+								{#if r.source === 'google'}
+									<span class="il-gmark" title={C.reviews.srGoogle}>
+										{@render googleG()}
+										<span class="il-sr-only">{C.reviews.srGoogle}</span>
+									</span>
+								{/if}
+								<span class="il-stars il-review-stars" aria-label="Rated 5 out of 5 stars">★★★★★</span>
+								<blockquote>{r.text}</blockquote>
+								<figcaption>
+									<strong>{r.name}</strong>
+									<span>{r.place}</span>
+								</figcaption>
+							</figure>
+						{/if}
+					{:else if IMAGES.details[tile.i]}
+						<figure class="il-feed-tile" style="aspect-ratio:{tile.ratio}">
+							<img src={IMAGES.details[tile.i]} alt="" loading="lazy" />
+						</figure>
+					{/if}
+				{/each}
+			</div>
+			<div class="il-reviews-more" use:reveal>
+				<a class="il-btn" href={LINKS.google} target="_blank" rel="noopener noreferrer">{C.reviews.google} ↗</a>
+				<a class="il-btn il-btn-ig" href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer">
+					<span class="il-btn-glyph" aria-hidden="true">{@render igGlyph()}</span>
+					{INSTAGRAM.handle} ↗
+				</a>
+			</div>
+		</section>
+
+		<!-- ============================== COUPLES ============================== -->
+		<section class="il-offer-band" id="couples">
+			<div class="il-offer-squiggle" aria-hidden="true">{@render squiggle()}</div>
+			<div class="il-offer" use:reveal>
+				<div class="il-offer-media">
+					<img src={IMAGES.hotStone} alt={C.couples.imageAlt} loading="lazy" />
+				</div>
+				<div class="il-offer-copy">
+					<p class="il-eyebrow">{C.couples.eyebrow}</p>
+					<h2 class="il-title il-offer-title">{C.couples.title}</h2>
+					<p class="il-offer-body">{C.couples.body}</p>
+					{#if C.couples.price}
+						<p class="il-offer-price">{C.couples.price}</p>
+					{/if}
+					<ul class="il-offer-perks">
+						{#each C.couples.perks as perk}
+							<li><span class="il-perk-mark" aria-hidden="true">✦</span>{perk}</li>
+						{/each}
+					</ul>
+					<div class="il-offer-cta">
+						<button class="il-btn il-btn-fill" onclick={() => openBooking('couples')}>{C.couples.claim}</button>
+						<a class="il-btn" href="#menu">{C.couples.see}</a>
+					</div>
+					<p class="il-offer-reassure">{C.couples.reassurance}</p>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<!-- ============================== FOOTER ============================== -->
+	{@render wave('var(--plum)')}
+	<footer class="il-footer">
+		<div class="il-footer-brand">
+			{@render mark(46)}
+			<span class="il-footer-wordmark">{NAME}</span>
+			<span class="il-footer-tagline">{C.footer.tagline}</span>
+		</div>
+
+		<div class="il-footer-grid">
+			<div class="il-footer-col">
+				<h3>{C.footer.massagesTitle}</h3>
+				<ul>
+					{#each SERVICES as s (s.id)}
+						<li><a href="#menu">{s.name}</a></li>
+					{/each}
+				</ul>
+			</div>
+			<div class="il-footer-col">
+				<h3>{C.footer.studioTitle}</h3>
+				<ul>
+					{#each C.footer.studio as link}
+						<li><a href={link.href}>{link.label}</a></li>
+					{/each}
+				</ul>
+			</div>
+			<div class="il-footer-col">
+				<h3>{C.footer.visitTitle}</h3>
+				<address>
+					{ADDRESS.lines[0]}<br />
+					{ADDRESS.lines[1]}<br />
+					<a href={PHONE.tel}>{PHONE.display}</a><br />
+					<a href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer">{INSTAGRAM.handle}</a>
+				</address>
+			</div>
+			<div class="il-footer-col">
+				<h3>{C.footer.hoursTitle}</h3>
+				<dl class="il-footer-hours">
+					{#each hoursRows as row}
+						<dt>{row.day}</dt>
+						<dd>{row.time}</dd>
+					{/each}
+				</dl>
+				<p class="il-footer-note">{HOURS_NOTE}</p>
+			</div>
+		</div>
+
+		<div class="il-footer-social">
+			<a href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
+				{@render igGlyph()}
+			</a>
+			<a href={LINKS.google} target="_blank" rel="noopener noreferrer" aria-label="Google reviews">
+				{@render googleG()}
+			</a>
+			<a href={LINKS.yelp} target="_blank" rel="noopener noreferrer" aria-label="Yelp">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 3.6 L11.8 11 L6.6 15.4 M11.8 11 L19.6 8.8 M13.8 14.2 L19 18.2 M12.6 16.2 L12.2 21" /></svg>
+			</a>
+		</div>
+
+		<div class="il-footer-legal">
+			<p>{C.footer.legal}</p>
+			<p class="il-footer-disclaimer">{C.footer.disclaimer}</p>
+		</div>
+	</footer>
+</div>
+
+<style>
+	/* =====================================================================
+	   MYSTIC MASSAGE — scoped design system, namespaced il-* (inherited from
+	   the Illustrative theme). Warm storybook studio, recoloured moonlit:
+	   cream paper, deep plum wave bands, moon-gold accents, chunky
+	   soft-serif display (Fraunces), rounded imagery, sparkle, moon and
+	   clover doodles, marquee strips, and a plum wave-top footer.
+	   Palette + type tokens live on :root in app.css (the booking modal
+	   shares them); only page-layout tokens are set here.
+	   ===================================================================== */
+	.il-page {
+		--rail: clamp(20px, 4.5vw, 64px);
+		--maxw: 1240px;
+
+		font-family: var(--body);
+		font-size: 15px;
+		font-weight: 400;
+		line-height: 1.85;
+		color: var(--ink);
+		background: var(--cream);
+	}
+
+	.il-page :global(::selection) {
+		background: rgba(69, 48, 95, 0.3);
+	}
+	.il-page a:focus-visible,
+	.il-page button:focus-visible {
+		outline: 2px dashed var(--plum-deep);
+		outline-offset: 3px;
+		border-radius: 4px;
+	}
+
+	.il-sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	/* ---------- shared type ---------- */
+	.il-eyebrow {
+		font-family: var(--body);
+		font-size: 11.5px;
+		font-weight: 600;
+		letter-spacing: 0.26em;
+		text-transform: uppercase;
+		color: var(--plum-deep);
+		margin: 0 0 14px;
+	}
+	.il-eyebrow-onband {
+		color: var(--on-plum);
+	}
+	.il-title {
+		font-family: var(--display);
+		font-weight: 520;
+		font-size: clamp(32px, 4.4vw, 54px);
+		line-height: 1.12;
+		letter-spacing: 0.005em;
+		color: var(--plum-deep);
+		margin: 0 0 16px;
+	}
+	.il-title-onband {
+		color: var(--on-plum);
+	}
+	.il-intro {
+		max-width: 58ch;
+		margin: 0 auto;
+	}
+	.il-section {
+		padding: clamp(70px, 9vw, 118px) var(--rail);
+	}
+	.il-section-head {
+		position: relative;
+		max-width: var(--maxw);
+		margin: 0 auto clamp(30px, 4vw, 54px);
+		text-align: center;
+	}
+	.il-head-spark {
+		position: absolute;
+		top: -12px;
+		right: clamp(0px, 7vw, 110px);
+		width: clamp(26px, 2.8vw, 38px);
+		color: var(--gold);
+		transform: rotate(8deg);
+	}
+	.il-head-spark.left {
+		right: auto;
+		left: clamp(0px, 7vw, 110px);
+		color: var(--lilac);
+		transform: rotate(-10deg) scaleX(-1);
+	}
+	.il-head-spark :global(svg) {
+		width: 100%;
+	}
+	.il-section-head .il-title {
+		margin-bottom: 10px;
+	}
+	.il-page :global([id]) {
+		scroll-margin-top: 108px;
+	}
+
+	/* ---------- wave band edges ---------- */
+	.il-wave {
+		line-height: 0;
+		background: var(--cream);
+	}
+	.il-wave svg {
+		display: block;
+		width: 100%;
+		height: clamp(34px, 6vw, 84px);
+	}
+	.il-wave.flip svg {
+		transform: scaleY(-1);
+	}
+	.il-band {
+		background: var(--plum);
+		color: var(--on-plum);
+		padding: clamp(30px, 4vw, 56px) var(--rail);
+		position: relative;
+		overflow: hidden;
+	}
+
+	/* ---------- buttons: soft pill ---------- */
+	.il-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.55em;
+		font-family: var(--body);
+		font-size: 11.5px;
+		font-weight: 600;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--plum-deep);
+		background: transparent;
+		border: 1.5px solid var(--plum-deep);
+		border-radius: 999px;
+		padding: 14px 28px;
+		cursor: pointer;
+		white-space: nowrap;
+		text-decoration: none;
+		transition:
+			background-color 0.22s var(--ease),
+			color 0.22s var(--ease),
+			border-color 0.22s var(--ease),
+			transform 0.22s var(--ease);
+	}
+	.il-btn:hover {
+		background: var(--plum-deep);
+		color: var(--on-plum);
+		transform: translateY(-2px);
+	}
+	.il-btn-fill {
+		background: var(--plum-deep);
+		color: var(--on-plum);
+	}
+	.il-btn-fill:hover {
+		background: var(--plum-dark);
+		border-color: var(--plum-dark);
+	}
+	.il-btn-cream {
+		color: var(--on-plum);
+		border-color: var(--on-plum);
+	}
+	.il-btn-cream:hover {
+		background: var(--on-plum);
+		color: var(--plum-deep);
+	}
+	.il-btn-sm {
+		padding: 11px 22px;
+		font-size: 10.5px;
+	}
+
+	/* ================================================================
+	   ANNOUNCEMENT BAR
+	   ================================================================ */
+	.il-announce {
+		position: relative;
+		background: var(--plum-deep);
+		color: var(--on-plum);
+		text-align: center;
+		padding: 9px 52px;
+		font-size: 12.5px;
+		letter-spacing: 0.04em;
+	}
+	.il-announce p {
+		margin: 0;
+		line-height: 1.5;
+	}
+	.il-announce a {
+		margin-left: 1em;
+		color: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.il-announce-x {
+		position: absolute;
+		top: 50%;
+		right: 14px;
+		transform: translateY(-50%);
+		width: 30px;
+		height: 30px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: inherit;
+		opacity: 0.75;
+		border-radius: 50%;
+	}
+	.il-announce-x:hover {
+		opacity: 1;
+		background: rgba(251, 243, 232, 0.15);
+	}
+	.il-announce-x svg {
+		width: 14px;
+		height: 14px;
+	}
+
+	/* ================================================================
+	   HEADER
+	   ================================================================ */
+	.il-header {
+		position: sticky;
+		top: 0;
+		z-index: 900;
+		background: transparent;
+		border-bottom: 1px solid transparent;
+		transition:
+			background-color 0.35s var(--ease),
+			border-color 0.35s;
+	}
+	.il-header:global(.scrolled) {
+		background: color-mix(in srgb, var(--cream) 92%, transparent);
+		backdrop-filter: blur(10px) saturate(1.1);
+		-webkit-backdrop-filter: blur(10px) saturate(1.1);
+		border-color: rgba(90, 58, 115, 0.22);
+	}
+	.il-header-inner {
+		max-width: 1400px;
+		margin: 0 auto;
+		padding: 12px var(--rail);
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: 18px;
+	}
+	.il-nav {
+		display: flex;
+		align-items: center;
+		gap: clamp(14px, 1.8vw, 26px);
+		justify-self: start;
+	}
+	.il-nav a {
+		font-size: 12px;
+		font-weight: 500;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--ink);
+		text-decoration: none;
+		transition: color 0.2s;
+	}
+	.il-nav a:hover {
+		color: var(--plum-deep);
+		text-decoration: underline wavy var(--plum-deep) 1.5px;
+		text-underline-offset: 6px;
+	}
+	.il-logo {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--plum-deep);
+		text-decoration: none;
+		justify-self: center;
+	}
+	.il-logo-text {
+		display: flex;
+		flex-direction: column;
+		line-height: 1.05;
+	}
+	.il-wordmark {
+		font-family: var(--display);
+		font-weight: 560;
+		font-size: 25px;
+		letter-spacing: 0.01em;
+	}
+	.il-logo-sub {
+		font-family: var(--body);
+		font-size: 6.8px;
+		font-weight: 600;
+		letter-spacing: 0.34em;
+		color: var(--gold-deep);
+		margin-top: 3px;
+	}
+	.il-header-right {
+		display: flex;
+		align-items: center;
+		gap: clamp(10px, 1.4vw, 20px);
+		justify-self: end;
+	}
+	.il-header-phone {
+		font-size: 12.5px;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		color: var(--plum-deep);
+		white-space: nowrap;
+		text-decoration: underline;
+		text-decoration-color: rgba(90, 58, 115, 0.3);
+		text-underline-offset: 5px;
+	}
+	.il-header-phone:hover {
+		text-decoration-color: var(--gold);
+	}
+	.il-book-short {
+		display: none;
+	}
+	.il-hamburger {
+		display: none;
+		width: 42px;
+		height: 42px;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		gap: 6px;
+	}
+	.il-hamburger span {
+		display: block;
+		width: 22px;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--plum-deep);
+		transition:
+			transform 0.3s var(--ease),
+			opacity 0.3s;
+	}
+	.nav-open .il-hamburger span:nth-child(1) {
+		transform: translateY(8px) rotate(45deg);
+	}
+	.nav-open .il-hamburger span:nth-child(2) {
+		opacity: 0;
+	}
+	.nav-open .il-hamburger span:nth-child(3) {
+		transform: translateY(-8px) rotate(-45deg);
+	}
+
+	/* full-screen mobile menu (fixed under the sticky bar) */
+	.il-menu {
+		position: fixed;
+		inset: 0;
+		z-index: -1;
+		background: var(--cream);
+		padding: 130px var(--rail) 48px;
+		display: flex;
+		flex-direction: column;
+		gap: 30px;
+		overflow-y: auto;
+	}
+	.il-menu nav {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	.il-menu nav a {
+		font-family: var(--display);
+		font-size: clamp(32px, 8vw, 44px);
+		font-weight: 540;
+		color: var(--plum-deep);
+		text-decoration: none;
+		line-height: 1.3;
+	}
+	.il-menu nav a:hover {
+		color: var(--gold-deep);
+	}
+	.il-menu-phone {
+		align-self: flex-start;
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		color: var(--on-plum);
+		background: var(--plum-deep);
+		padding: 11px 22px;
+		border-radius: 999px;
+	}
+	.il-menu-deco {
+		width: 54px;
+		color: var(--lilac);
+		margin-top: auto;
+	}
+	.il-menu-deco :global(svg) {
+		width: 100%;
+	}
+
+	/* ================================================================
+	   HERO
+	   ================================================================ */
+	.il-hero {
+		position: relative;
+		padding: clamp(40px, 5vw, 64px) var(--rail) clamp(64px, 8vw, 104px);
+	}
+	/* Same rail + content column as every other section — only the display
+	   type overhangs, into the gutter, never past it. */
+	.il-hero-stage {
+		position: relative;
+		max-width: var(--maxw);
+		margin: 0 auto;
+	}
+	.il-hero-frame {
+		position: relative;
+		border-radius: clamp(20px, 2.4vw, 30px);
+		overflow: hidden;
+		aspect-ratio: 16 / 6.8;
+		min-height: 340px;
+		background: var(--cream-2);
+	}
+	.il-hero-frame img,
+	.il-hero-frame video {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.il-hero-frame video {
+		opacity: 0;
+		transition: opacity 0.9s ease;
+	}
+	.il-hero-frame video.ready {
+		opacity: 1;
+	}
+	.il-hero-title {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		pointer-events: none;
+		font-family: var(--display);
+		line-height: 0.9;
+	}
+	.il-hero-title .w1 {
+		position: absolute;
+		top: 0;
+		left: clamp(-30px, -1.5vw, -10px);
+		transform: translateY(-46%);
+		font-size: clamp(76px, 12.5vw, 190px);
+		font-weight: 600;
+		letter-spacing: -0.015em;
+		color: var(--plum);
+	}
+	.il-hero-title .w2 {
+		position: absolute;
+		right: clamp(-30px, -1.5vw, -10px); /* overhangs into the gutter */
+		bottom: 0;
+		transform: translateY(34%);
+		font-style: italic;
+		font-size: clamp(52px, 8.4vw, 130px);
+		font-weight: 500;
+		color: var(--gold);
+	}
+	.il-hero-squiggle {
+		position: absolute;
+		left: clamp(-52px, -3vw, -20px);
+		bottom: -16%;
+		width: clamp(34px, 4vw, 56px);
+		color: var(--lilac);
+		transform: rotate(10deg);
+	}
+	.il-hero-squiggle :global(svg) {
+		width: 100%;
+	}
+	.il-hero-ring {
+		position: absolute;
+		top: clamp(-36px, -2.4vw, -16px);
+		right: clamp(40px, 6vw, 110px);
+		width: clamp(72px, 8vw, 128px);
+		color: var(--lilac);
+	}
+	.il-hero-ring :global(svg) {
+		width: 100%;
+	}
+	.il-hero-sparkle {
+		position: absolute;
+		top: -9%;
+		right: clamp(10px, 1.6vw, 40px);
+		width: clamp(34px, 3.6vw, 52px);
+		color: var(--gold);
+		animation: il-float 6s ease-in-out infinite alternate;
+	}
+	.il-hero-sparkle :global(svg) {
+		width: 100%;
+	}
+	@keyframes il-float {
+		from {
+			translate: 0 -5px;
+			rotate: -4deg;
+		}
+		to {
+			translate: 0 7px;
+			rotate: 6deg;
+		}
+	}
+	.il-hero-intro {
+		position: relative;
+		max-width: 700px;
+		margin: clamp(64px, 8vw, 112px) auto 0;
+		text-align: center;
+	}
+	.il-intro-title {
+		font-size: clamp(30px, 3.6vw, 46px);
+		margin-bottom: 14px;
+	}
+	.il-intro-spark {
+		position: absolute;
+		top: -34px;
+		right: clamp(10px, 6vw, 46px);
+		width: clamp(26px, 2.6vw, 36px);
+		color: var(--gold);
+		transform: rotate(10deg);
+	}
+	.il-intro-spark :global(svg) {
+		width: 100%;
+	}
+	.il-intro-blob {
+		position: absolute;
+		left: clamp(-90px, -4vw, -34px);
+		bottom: 4%;
+		width: clamp(130px, 15vw, 210px);
+		color: var(--lilac-pale);
+		z-index: -1;
+		transform: rotate(14deg);
+	}
+	.il-intro-blob :global(svg) {
+		width: 100%;
+	}
+	.il-hero-sub {
+		font-size: clamp(15px, 1.5vw, 16.5px);
+		max-width: 56ch;
+		margin: 0 auto 30px;
+	}
+	.il-hero-cta {
+		display: flex;
+		justify-content: center;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+	.il-scroll {
+		margin-top: clamp(36px, 5vw, 56px);
+		display: inline-flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		color: var(--ink-soft);
+		font-size: 11px;
+		letter-spacing: 0.28em;
+		text-transform: uppercase;
+		text-decoration: none;
+	}
+	.il-scroll svg {
+		width: 16px;
+		height: 22px;
+		animation: il-bob 2.4s var(--ease) infinite;
+	}
+	@keyframes il-bob {
+		0%,
+		100% {
+			translate: 0 0;
+		}
+		50% {
+			translate: 0 7px;
+		}
+	}
+
+	/* ================================================================
+	   ABOUT — plum wave band
+	   ================================================================ */
+	.il-about-blob {
+		position: absolute;
+		top: -30px;
+		left: -60px;
+		width: clamp(180px, 20vw, 300px);
+		color: rgba(251, 243, 232, 0.12);
+		pointer-events: none;
+	}
+	.il-about-blob :global(svg) {
+		width: 100%;
+	}
+	.il-about-inner {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+		gap: clamp(34px, 5vw, 72px);
+		align-items: center;
+		position: relative;
+	}
+	.il-about-media {
+		position: relative;
+	}
+	.il-about-card {
+		background: var(--card);
+		border-radius: 24px;
+		padding: 12px;
+		transform: rotate(-2deg);
+		box-shadow: 0 24px 50px -24px rgba(48, 30, 62, 0.55);
+	}
+	.il-about-card img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 4.6;
+		object-fit: cover;
+		border-radius: 16px;
+		background: var(--cream-2);
+	}
+	.il-about-media-sparkle {
+		position: absolute;
+		top: -26px;
+		right: -18px;
+		width: 44px;
+		color: var(--lilac);
+		transform: rotate(12deg);
+	}
+	.il-about-media-sparkle :global(svg) {
+		width: 100%;
+	}
+	.il-about-copy .il-title {
+		font-size: clamp(28px, 3.6vw, 44px);
+	}
+	.il-about-p {
+		color: var(--on-plum-soft);
+		font-size: 14.5px;
+		margin: 0 0 14px;
+		max-width: 60ch;
+	}
+	.il-about-quote {
+		font-family: var(--display);
+		font-style: italic;
+		font-size: clamp(19px, 2.2vw, 25px);
+		line-height: 1.4;
+		color: #f0cf8a;
+		margin: 22px 0 26px;
+	}
+	.il-stats {
+		max-width: var(--maxw);
+		margin: clamp(38px, 5vw, 60px) auto 0;
+		padding: clamp(24px, 3vw, 36px) 0 0;
+		border-top: 1px solid rgba(251, 243, 232, 0.3);
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 18px;
+		text-align: center;
+	}
+	.il-stat-n {
+		display: block;
+		font-family: var(--display);
+		font-size: clamp(26px, 3.2vw, 40px);
+		font-weight: 560;
+		color: var(--on-plum);
+		line-height: 1.15;
+	}
+	.il-stat-l {
+		font-size: 11px;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--on-plum-soft);
+	}
+
+	/* ================================================================
+	   MARQUEE
+	   ================================================================ */
+	.il-marquee {
+		overflow: hidden;
+		background: var(--lilac-pale);
+		padding: 13px 0;
+	}
+	.il-marquee-soft {
+		background: var(--cream-2);
+	}
+	.il-marquee-track {
+		display: flex;
+		width: max-content;
+		/* --il-marquee-dur is measured on mount (see marqueeFill) so the strip
+		   holds one speed at any width; the fallback covers the first paint */
+		animation: il-marquee var(--il-marquee-dur, 36s) linear infinite;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.il-marquee-track {
+			animation: none;
+		}
+	}
+	.il-marquee-half {
+		display: flex;
+		flex: none;
+	}
+	.il-marquee span {
+		white-space: nowrap;
+		font-family: var(--display);
+		font-size: 15px;
+		font-weight: 540;
+		color: var(--plum-deep);
+	}
+	@keyframes il-marquee {
+		to {
+			transform: translateX(-50%);
+		}
+	}
+
+	/* ================================================================
+	   MASSAGES — arch cards
+	   ================================================================ */
+	.il-cards {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: clamp(24px, 3.4vw, 48px);
+	}
+	.il-card {
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		transition: transform 0.35s var(--ease);
+	}
+	.il-card:hover {
+		transform: translateY(-6px);
+	}
+	.il-card-media {
+		width: 100%;
+		border-radius: 300px 300px 26px 26px;
+		overflow: hidden;
+		aspect-ratio: 3 / 3.8;
+		padding: 0;
+		display: block;
+	}
+	.il-card-media img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 0.7s var(--ease);
+	}
+	.il-card-media:hover img {
+		transform: scale(1.05);
+	}
+	.il-card-title {
+		font-family: var(--display);
+		font-size: clamp(21px, 2.2vw, 26px);
+		font-weight: 560;
+		color: var(--gold-deep);
+		margin: 22px 0 2px;
+		line-height: 1.25;
+	}
+	.il-underline {
+		display: block;
+		width: min(150px, 70%);
+		height: 10px;
+		margin: 6px auto 0;
+		color: var(--gold);
+	}
+	.il-card-line {
+		font-size: 14px;
+		max-width: 40ch;
+		margin: 12px 0 20px;
+	}
+	.il-card > .il-btn {
+		margin-top: auto;
+	}
+
+	/* ================================================================
+	   MENU — plum band with cream menu cards
+	   ================================================================ */
+	.il-price-grid {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+		gap: clamp(22px, 3vw, 40px);
+		align-items: start;
+	}
+	.il-price-card {
+		background: var(--card);
+		border-radius: 26px;
+		padding: clamp(26px, 3.4vw, 44px);
+		box-shadow: 0 24px 50px -28px rgba(48, 30, 62, 0.55);
+	}
+	.il-price-card h3 {
+		font-family: var(--display);
+		font-size: clamp(20px, 2.2vw, 25px);
+		font-weight: 560;
+		color: var(--plum-deep);
+		margin: 0 0 18px;
+	}
+	.il-price-card ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.il-price-card li {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		padding: 11px 0;
+	}
+	.il-price-card li + li {
+		border-top: 1px dashed rgba(61, 50, 71, 0.18);
+	}
+	.il-price-name {
+		font-size: 13.5px;
+		font-weight: 500;
+		color: var(--ink);
+		line-height: 1.5;
+	}
+	.il-price-note {
+		display: block;
+		font-size: 11.5px;
+		font-weight: 400;
+		color: var(--ink-soft);
+		margin-top: 2px;
+	}
+	.il-price-opts {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 2px;
+	}
+	.il-price-opt {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 8px;
+		white-space: nowrap;
+	}
+	.il-price-min {
+		font-size: 11px;
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		color: var(--gold-deep);
+	}
+	.il-price-foot {
+		font-size: 12px;
+		color: var(--ink-soft);
+		margin: 14px 0 0;
+	}
+	.il-price-dots {
+		flex: 1;
+		border-bottom: 2px dotted rgba(90, 58, 115, 0.35);
+		transform: translateY(-4px);
+		min-width: 24px;
+	}
+	.il-price-val {
+		font-family: var(--display);
+		font-size: 17px;
+		font-weight: 600;
+		color: var(--plum-deep);
+	}
+	.il-price-side {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 24px;
+	}
+	.il-price-side .il-price-card {
+		width: 100%;
+	}
+
+	/* ================================================================
+	   VISIT / CONTACT
+	   ================================================================ */
+	.il-visit-grid {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+		gap: clamp(34px, 5vw, 72px);
+		align-items: start;
+	}
+	.il-address {
+		font-family: var(--display);
+		font-style: normal;
+		font-size: clamp(19px, 2vw, 23px);
+		line-height: 1.5;
+		color: var(--plum-deep);
+		margin: 0 0 6px;
+	}
+	.il-address-note {
+		font-size: 13.5px;
+		color: var(--ink-soft);
+		margin: 0 0 24px;
+	}
+	.il-contact-list {
+		list-style: none;
+		margin: 0 0 26px;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	.il-contact-list li {
+		display: flex;
+		align-items: baseline;
+		gap: 14px;
+		font-size: 14px;
+	}
+	.il-contact-label {
+		flex: none;
+		width: 108px;
+		font-size: 10.5px;
+		font-weight: 600;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--gold-deep);
+	}
+	.il-contact-list a {
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-color: rgba(90, 58, 115, 0.35);
+		text-underline-offset: 4px;
+	}
+	.il-contact-list a:hover {
+		color: var(--plum-deep);
+	}
+	.il-hours h3 {
+		font-family: var(--display);
+		font-size: 19px;
+		font-weight: 560;
+		color: var(--plum-deep);
+		margin: 0 0 10px;
+	}
+	.il-hours table {
+		border-collapse: collapse;
+		font-size: 13.5px;
+		margin-bottom: 10px;
+	}
+	.il-hours td {
+		padding: 4px 0;
+	}
+	.il-hours td:first-child {
+		padding-right: 32px;
+		color: var(--ink-soft);
+	}
+	.il-hours-note {
+		font-size: 13px;
+		color: var(--ink-soft);
+		max-width: 46ch;
+		margin: 0 0 20px;
+	}
+	.il-transit {
+		font-size: 13px;
+		color: var(--ink-soft);
+		max-width: 52ch;
+		margin: 0 0 28px;
+		padding-top: 16px;
+		border-top: 1px dashed rgba(90, 58, 115, 0.3);
+	}
+	.il-visit-cta {
+		display: flex;
+		gap: 14px;
+		flex-wrap: wrap;
+	}
+	.il-visit-map {
+		position: relative;
+	}
+	.il-map-frame {
+		border-radius: 26px;
+		overflow: hidden;
+		background: var(--cream-2);
+		box-shadow: 0 26px 54px -30px rgba(48, 30, 62, 0.4);
+	}
+	.il-map-frame iframe {
+		display: block;
+		width: 100%;
+		aspect-ratio: 4 / 3.4;
+		border: 0;
+		filter: saturate(0.5) contrast(0.95) brightness(1.02);
+	}
+	.il-map-directions {
+		display: inline-block;
+		margin-top: 16px;
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--plum-deep);
+		text-decoration: underline;
+		text-underline-offset: 5px;
+	}
+	.il-map-sparkle {
+		position: absolute;
+		top: -24px;
+		right: -14px;
+		width: 44px;
+		color: var(--lilac);
+		transform: rotate(-8deg);
+	}
+	.il-map-sparkle :global(svg) {
+		width: 100%;
+	}
+
+	/* ================================================================
+	   REVIEWS WALL — written reviews + still-life photos in one mixed
+	   feed. CSS multi-column rather than grid: tiles keep their own
+	   heights, so the wall stays ragged and collage-like instead of ruled
+	   into rows.
+	   ================================================================ */
+
+	.il-reviews-sub {
+		font-size: 12.5px;
+		font-style: italic;
+		color: var(--ink-soft);
+		margin: 4px 0 0;
+	}
+	.il-stars {
+		color: var(--gold);
+		letter-spacing: 0.2em;
+	}
+	.il-feed {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		columns: 4;
+		column-gap: clamp(14px, 1.9vw, 26px);
+	}
+	.il-feed > * {
+		break-inside: avoid;
+		margin-bottom: clamp(14px, 1.9vw, 26px);
+	}
+	/* the hand-placed tilt applies to every tile kind, not just the cards */
+	.il-feed > :nth-child(odd) {
+		rotate: -0.4deg;
+	}
+	.il-feed > :nth-child(even) {
+		rotate: 0.4deg;
+	}
+	.il-review {
+		position: relative;
+		margin: 0;
+		background: var(--card);
+		border: 1px solid rgba(90, 58, 115, 0.14);
+		border-radius: 22px;
+		padding: 26px 26px 22px;
+		box-shadow: 0 20px 44px -30px rgba(48, 30, 62, 0.35);
+		display: flex;
+		flex-direction: column;
+		transition:
+			transform 0.3s var(--ease),
+			box-shadow 0.3s var(--ease);
+	}
+	.il-review:hover {
+		transform: translateY(-5px);
+		box-shadow: 0 28px 52px -30px rgba(48, 30, 62, 0.45);
+	}
+	.il-gmark {
+		position: absolute;
+		top: 20px;
+		right: 20px;
+		width: 18px;
+		height: 18px;
+	}
+	.il-gmark svg {
+		width: 100%;
+		height: 100%;
+	}
+	.il-review-stars {
+		font-size: 13px;
+		margin-bottom: 12px;
+	}
+	.il-review blockquote {
+		margin: 0 0 16px;
+		font-size: 13.8px;
+		line-height: 1.8;
+	}
+	.il-review figcaption {
+		margin-top: auto;
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+	.il-review figcaption strong {
+		font-family: var(--display);
+		font-size: 15.5px;
+		font-weight: 600;
+		color: var(--plum-deep);
+	}
+	.il-review figcaption span {
+		font-size: 11.5px;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--ink-soft);
+	}
+	/* ---------- photo tiles in the wall ---------- */
+	.il-feed-tile {
+		position: relative;
+		display: block;
+		margin: 0;
+		border-radius: 22px;
+		overflow: hidden;
+		background: var(--cream-2);
+		box-shadow: 0 20px 44px -30px rgba(48, 30, 62, 0.35);
+		transition:
+			transform 0.3s var(--ease),
+			box-shadow 0.3s var(--ease);
+	}
+	.il-feed-tile:hover {
+		transform: translateY(-5px);
+		box-shadow: 0 28px 52px -30px rgba(48, 30, 62, 0.45);
+	}
+	.il-feed-tile img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.il-reviews-more {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 14px;
+		margin-top: clamp(30px, 4vw, 46px);
+	}
+	.il-btn-glyph {
+		display: inline-flex;
+		width: 15px;
+		height: 15px;
+	}
+	.il-btn-glyph :global(svg) {
+		width: 100%;
+		height: 100%;
+	}
+	.il-btn-ig {
+		text-transform: none;
+		letter-spacing: 0.1em;
+		font-size: 12.5px;
+	}
+
+	/* ================================================================
+	   COUPLES — gradient band + big card
+	   ================================================================ */
+	.il-offer-band {
+		position: relative;
+		padding: clamp(70px, 9vw, 118px) var(--rail);
+		background: linear-gradient(
+			180deg,
+			var(--cream) 0%,
+			var(--lilac-pale) 30%,
+			var(--lilac-pale) 72%,
+			var(--cream) 100%
+		);
+		overflow: hidden;
+	}
+	.il-offer-squiggle {
+		position: absolute;
+		top: 40px;
+		left: clamp(4px, 2vw, 40px);
+		width: clamp(30px, 3.4vw, 48px);
+		color: var(--lilac);
+		transform: rotate(-6deg);
+	}
+	.il-offer-squiggle :global(svg) {
+		width: 100%;
+	}
+	.il-offer {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		background: var(--card);
+		border-radius: 30px;
+		box-shadow: 0 34px 70px -38px rgba(48, 30, 62, 0.5);
+		display: grid;
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+		overflow: hidden;
+	}
+	.il-offer-media {
+		position: relative;
+		min-height: 320px;
+	}
+	.il-offer-media img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.il-offer-copy {
+		padding: clamp(30px, 4.4vw, 60px);
+	}
+	.il-offer-title {
+		font-size: clamp(30px, 3.8vw, 46px);
+	}
+	.il-offer-body {
+		font-size: 14.5px;
+		max-width: 56ch;
+		margin: 0 0 18px;
+	}
+	.il-offer-price {
+		font-family: var(--display);
+		font-size: 19px;
+		font-weight: 560;
+		line-height: 1.4;
+		color: var(--gold-deep);
+		margin: 0 0 16px;
+	}
+	.il-offer-perks {
+		list-style: none;
+		margin: 0 0 26px;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.il-offer-perks li {
+		font-size: 12.5px;
+		color: var(--ink-soft);
+	}
+	.il-perk-mark {
+		color: var(--gold);
+		margin-right: 8px;
+	}
+	.il-offer-cta {
+		display: flex;
+		gap: 14px;
+		flex-wrap: wrap;
+		margin-bottom: 18px;
+	}
+	.il-offer-reassure {
+		font-size: 13px;
+		font-weight: 500;
+		color: var(--plum-deep);
+		margin: 0 0 4px;
+	}
+
+	/* ================================================================
+	   FOOTER
+	   ================================================================ */
+	.il-footer {
+		background: var(--plum);
+		color: var(--on-plum);
+		padding: clamp(40px, 6vw, 72px) var(--rail) 0;
+	}
+	.il-footer-brand {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		text-align: center;
+		color: var(--on-plum);
+		margin-bottom: clamp(36px, 5vw, 56px);
+	}
+	.il-footer-wordmark {
+		font-family: var(--display);
+		font-size: clamp(34px, 4.4vw, 52px);
+		font-weight: 560;
+		line-height: 1.1;
+	}
+	.il-footer-tagline {
+		font-size: 12.5px;
+		letter-spacing: 0.14em;
+		color: var(--on-plum-soft);
+	}
+	.il-footer-grid {
+		max-width: var(--maxw);
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: clamp(26px, 4vw, 48px);
+		padding-bottom: clamp(34px, 4.6vw, 52px);
+	}
+	.il-footer-col h3 {
+		font-family: var(--body);
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.26em;
+		text-transform: uppercase;
+		color: var(--on-plum);
+		margin: 0 0 14px;
+	}
+	.il-footer-col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 7px;
+	}
+	.il-footer-col a {
+		font-size: 13.5px;
+		color: var(--on-plum-soft);
+		text-decoration: none;
+		transition: color 0.2s;
+	}
+	.il-footer-col a:hover {
+		color: var(--on-plum);
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.il-footer-col address {
+		font-style: normal;
+		font-size: 13.5px;
+		line-height: 2;
+		color: var(--on-plum-soft);
+	}
+	.il-footer-col address a {
+		text-decoration: underline;
+		text-decoration-color: rgba(251, 243, 232, 0.4);
+		text-underline-offset: 4px;
+	}
+	.il-footer-hours {
+		display: grid;
+		grid-template-columns: auto auto;
+		justify-content: start;
+		gap: 2px 18px;
+		margin: 0 0 10px;
+		font-size: 13.5px;
+		line-height: 1.8;
+	}
+	.il-footer-hours dt {
+		color: var(--on-plum-soft);
+	}
+	.il-footer-hours dd {
+		margin: 0;
+		color: var(--on-plum);
+	}
+	.il-footer-note {
+		font-size: 12px;
+		line-height: 1.7;
+		color: var(--on-plum-soft);
+		margin: 0;
+		max-width: 30ch;
+	}
+	.il-footer-social {
+		display: flex;
+		justify-content: center;
+		gap: 14px;
+		padding-bottom: clamp(30px, 4vw, 44px);
+	}
+	.il-footer-social a {
+		width: 42px;
+		height: 42px;
+		border: 1.5px solid rgba(251, 243, 232, 0.55);
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: var(--on-plum);
+		transition:
+			background-color 0.25s,
+			color 0.25s,
+			border-color 0.25s;
+		text-decoration: none;
+	}
+	.il-footer-social a:hover {
+		background: var(--on-plum);
+		color: var(--plum-deep);
+		border-color: var(--on-plum);
+	}
+	.il-footer-social svg {
+		width: 19px;
+		height: 19px;
+	}
+	.il-footer-legal {
+		border-top: 1px solid rgba(251, 243, 232, 0.28);
+		max-width: var(--maxw);
+		margin: 0 auto;
+		padding: 22px 0 30px;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 8px 26px;
+		font-size: 11.5px;
+		color: var(--on-plum-soft);
+	}
+	.il-footer-legal p {
+		margin: 0;
+	}
+	.il-footer-disclaimer {
+		flex-basis: 100%;
+		opacity: 0.75;
+	}
+
+	/* ================================================================
+	   RESPONSIVE
+	   ================================================================ */
+	@media (max-width: 1020px) {
+		.il-nav {
+			display: none;
+		}
+		.il-hamburger {
+			display: flex;
+			justify-self: start;
+		}
+		.il-header-inner {
+			grid-template-columns: auto 1fr auto;
+		}
+		.il-logo {
+			justify-self: start;
+		}
+		.il-hero-frame {
+			aspect-ratio: 16 / 9;
+		}
+		.il-cards {
+			grid-template-columns: 1fr;
+			max-width: 460px;
+		}
+		.il-price-grid,
+		.il-visit-grid,
+		.il-about-inner {
+			grid-template-columns: 1fr;
+		}
+		.il-about-media {
+			max-width: 420px;
+			margin: 0 auto;
+		}
+		.il-feed {
+			columns: 3;
+		}
+		.il-offer {
+			grid-template-columns: 1fr;
+		}
+		.il-offer-media {
+			min-height: 260px;
+		}
+		.il-footer-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 700px) {
+		/* the bar is tight at 390px — trim gaps and control widths so the
+		   Book button never pushes past the rail */
+		.il-header-inner {
+			gap: 10px;
+		}
+		.il-logo-sub {
+			display: none;
+		}
+		.il-wordmark {
+			font-size: 19px;
+		}
+		.il-book-long {
+			display: none;
+		}
+		.il-book-short {
+			display: inline;
+		}
+		.il-header-right {
+			gap: 8px;
+		}
+		/* the number moves into the full-screen menu */
+		.il-header-phone {
+			display: none;
+		}
+		.il-btn-sm.il-book {
+			padding: 10px 15px;
+		}
+		.il-hero-frame {
+			aspect-ratio: 4 / 4.4;
+			min-height: 0;
+		}
+		.il-hero-title .w1 {
+			font-size: clamp(56px, 16vw, 80px);
+			left: -8px;
+		}
+		.il-hero-title .w2 {
+			font-size: clamp(32px, 10vw, 52px);
+			right: -8px;
+		}
+		.il-hero-intro {
+			margin-top: clamp(44px, 12vw, 64px);
+		}
+		.il-hero-ring {
+			right: 24px;
+			width: 58px;
+		}
+		.il-hero-squiggle {
+			left: -12px;
+		}
+		.il-stats {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 22px 12px;
+		}
+		/* the wall stays a wall on phones — two tighter columns, smaller card
+		   type so a full quote still fits a ~165px measure */
+		.il-feed {
+			columns: 2;
+		}
+		.il-review {
+			padding: 16px 16px 14px;
+			border-radius: 18px;
+		}
+		.il-review blockquote {
+			font-size: 12.2px;
+			line-height: 1.7;
+			margin-bottom: 12px;
+		}
+		.il-review-stars {
+			font-size: 11px;
+			margin-bottom: 9px;
+		}
+		.il-gmark {
+			top: 14px;
+			right: 14px;
+			width: 15px;
+			height: 15px;
+		}
+		.il-review figcaption {
+			flex-direction: column;
+			gap: 0;
+		}
+		.il-review figcaption strong {
+			font-size: 14px;
+		}
+		.il-feed-tile {
+			border-radius: 18px;
+		}
+		.il-footer-grid {
+			grid-template-columns: 1fr;
+			text-align: center;
+		}
+		.il-footer-col ul {
+			align-items: center;
+		}
+		.il-footer-hours {
+			justify-content: center;
+		}
+		.il-footer-note {
+			margin: 0 auto;
+		}
+		.il-footer-legal {
+			justify-content: center;
+			text-align: center;
+		}
+		.il-announce {
+			font-size: 11.5px;
+			padding: 8px 44px;
+		}
+	}
+</style>
