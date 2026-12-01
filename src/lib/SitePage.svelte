@@ -2,15 +2,16 @@
 	// MYSTIC MASSAGE — the whole one-page site, markup + scoped styles.
 	// Forked from the agency template's "Illustrative" theme (a warm storybook
 	// studio: cream paper, wave bands, chunky soft-serif display type, an
-	// oversized hero wordmark overlapping a rounded media panel, marquee
-	// strips, arch-top imagery, sparkle/squiggle/clover doodles, a wave-top
-	// footer), recoloured moonlit: cream paper, deep plum bands, moon gold.
+	// oversized hero wordmark overlapping a rounded media panel, a marquee
+	// strip, sparkle/squiggle/clover doodles, a wave-top footer), recoloured
+	// to the client's logo: deep violet bands, orchid accents, leaf sprigs.
 	//
 	// Facts come from $lib/business.js, sentences from $lib/copy.js — nothing
-	// here should hard-code a phone number, price, or business name.
-	// Every Book button opens BookingModal, which texts the request to the
-	// studio (no backend). Section order: Announcement → Header → Hero → About
-	// → Marquee → Massages → Menu → Visit → Reviews wall → Couples → Footer.
+	// here should hard-code a phone number, service, or business name.
+	// Every Book button opens BookingModal, which sends the request by
+	// WhatsApp or text (no backend). Section order alternates cream / violet:
+	// Announcement → Header → Hero → About (band) → Marquee → Reviews →
+	// Services (band) → Visit → Out-calls → Footer (band).
 	// All styles are scoped il-*; only the booking modal's live in app.css.
 	import { onMount } from 'svelte';
 	import { openBooking } from '$lib/booking.svelte.js';
@@ -19,12 +20,11 @@
 		NAME,
 		ADDRESS,
 		PHONE,
-		INSTAGRAM,
+		SOCIAL,
 		LINKS,
 		HOURS,
 		HOURS_NOTE,
 		SERVICES,
-		ADD_ONS,
 		REVIEWS,
 		IMAGES,
 		FEED,
@@ -36,8 +36,10 @@
 		day: h.label,
 		time: `${formatTime(h.opens)} – ${formatTime(h.closes)}`
 	}));
-	// the wall says so out loud while any review is still a layout sample
-	const hasSamples = REVIEWS.some((r) => r.sample);
+	const massageServices = SERVICES.filter((s) => s.group === 'massage');
+	const beautyServices = SERVICES.filter((s) => s.group !== 'massage');
+	// the logo mark is one SVG used as a CSS mask, so each spot can colour it
+	const markStyle = `--mark: url('${IMAGES.logoMark}')`;
 
 	/* ---------- announcement bar ---------- */
 	let annOpen = $state(true);
@@ -59,15 +61,14 @@
 		allowMotion = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	});
 
-	/* ---------- marquee strips ----------
-	   A strip holds two identical halves and slides exactly one half (-50%)
+	/* ---------- marquee strip ----------
+	   The strip holds two identical halves and slides exactly one half (-50%)
 	   before snapping back, so the seam is invisible — but only if a half is at
 	   least as wide as the viewport. How many repeats that takes depends on the
 	   phrase and the window, so measure one span and repeat from that. Duration
-	   is measured too, keeping every strip at the same px/second. */
+	   is measured too, keeping the strip at a steady px/second. */
 	const MARQUEE_SPEED = 50; // px per second
-	let heroCopies = $state(4);
-	let reviewCopies = $state(12);
+	let marqueeCopies = $state(4);
 
 	function marqueeFill(node, set) {
 		const measure = () => {
@@ -85,25 +86,22 @@
 	}
 </script>
 
-<!-- =============== reusable hand-drawn bits =============== -->
-<!-- brand mark: a crescent moon and a gold star inside a hand-drawn ring -->
-{#snippet mark(size = 34)}
-	<svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" focusable="false">
-		<circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" stroke-width="2.2" />
-		<path d="M19.7 13A10 10 0 1 0 29.69 25.48 8 8 0 0 1 19.7 13Z" fill="currentColor" />
-		<path
-			d="M30.5 9.5c.4 2.2 1.3 3.1 3.5 3.5-2.2.4-3.1 1.3-3.5 3.5-.4-2.2-1.3-3.1-3.5-3.5 2.2-.4 3.1-1.3 3.5-3.5Z"
-			fill="var(--gold)"
-		/>
+<!-- =============== brand + reusable hand-drawn bits =============== -->
+<!-- "MYSTIC MASSAGE" wordmark: a condensed high-contrast serif set to the
+     logo's proportions (textLength squeezes it to match) -->
+{#snippet wordmark()}
+	<svg class="il-wordmark" viewBox="0 0 500 100" aria-hidden="true" focusable="false">
+		<text x="250" y="86" text-anchor="middle" textLength="496" lengthAdjust="spacingAndGlyphs">MYSTIC MASSAGE</text>
 	</svg>
 {/snippet}
 
-<!-- outline crescent with two stars — peeks out from behind the hero frame -->
-{#snippet moon()}
-	<svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false">
-		<path d="M19.7 13A10 10 0 1 0 29.69 25.48 8 8 0 0 1 19.7 13Z" />
-		<circle cx="35" cy="9" r="1.7" fill="currentColor" stroke="none" />
-		<circle cx="8.5" cy="11" r="1.1" fill="currentColor" stroke="none" />
+<!-- leaf sprig, after the logo's leaves — peeks out from behind the hero frame -->
+{#snippet sprig()}
+	<svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+		<path d="M12 72 C28 56 42 40 66 12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+		<path d="M37 45 C28 31 32 18 47 12 C51 27 47 39 37 45 Z" fill="currentColor" />
+		<path d="M45 38 C59 34 69 39 75 51 C61 57 51 51 45 38 Z" fill="currentColor" />
+		<path d="M24 58 C16 50 15 42 20 34 C29 40 30 50 24 58 Z" fill="currentColor" opacity="0.7" />
 	</svg>
 {/snippet}
 
@@ -133,13 +131,6 @@
 	</svg>
 {/snippet}
 
-<!-- hand-drawn underline for card titles -->
-{#snippet underline()}
-	<svg class="il-underline" viewBox="0 0 150 12" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true" focusable="false">
-		<path d="M4 8 C30 3 56 9 80 6 C104 3 128 8 146 5" />
-	</svg>
-{/snippet}
-
 <!-- organic wave band edge; flip=true turns it into a bottom edge -->
 {#snippet wave(color, flip = false)}
 	<div class="il-wave" class:flip aria-hidden="true" style="color:{color}">
@@ -151,7 +142,33 @@
 	</div>
 {/snippet}
 
-<!-- Google "G" mark -->
+<!-- one row of the services menu: prices once the client confirms them,
+     otherwise a Book button for that service -->
+{#snippet serviceRow(s)}
+	<li>
+		<span class="il-price-name">
+			{s.name}
+			<span class="il-price-note">{s.note}</span>
+		</span>
+		<span class="il-price-dots" aria-hidden="true"></span>
+		{#if s.prices.length}
+			<span class="il-price-opts">
+				{#each s.prices as p}
+					<span class="il-price-opt">
+						<span class="il-price-min">{p.min} min</span>
+						<span class="il-price-val">${p.price}</span>
+					</span>
+				{/each}
+			</span>
+		{:else}
+			<button class="il-price-book" onclick={() => openBooking(s.id)} aria-label="{C.bookShort} {s.name}">
+				{C.bookShort} <span aria-hidden="true">→</span>
+			</button>
+		{/if}
+	</li>
+{/snippet}
+
+<!-- social / channel glyphs -->
 {#snippet googleG()}
 	<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">
 		<path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z" />
@@ -160,13 +177,22 @@
 		<path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z" />
 	</svg>
 {/snippet}
-
-<!-- Instagram glyph -->
-{#snippet igGlyph()}
-	<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
-		<rect x="3" y="3" width="18" height="18" rx="5.5" />
-		<circle cx="12" cy="12" r="4.2" />
-		<circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none" />
+{#snippet glyph(name)}
+	<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+		{#if name === 'instagram'}
+			<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+				<rect x="3" y="3" width="18" height="18" rx="5.5" />
+				<circle cx="12" cy="12" r="4.2" />
+			</g>
+			<circle cx="17.2" cy="6.8" r="1" fill="currentColor" />
+		{:else if name === 'facebook'}
+			<path fill="currentColor" d="M13.6 21v-7.4h2.5l.4-2.9h-2.9V8.9c0-.8.2-1.4 1.4-1.4h1.6V4.9c-.3 0-1.2-.1-2.3-.1-2.3 0-3.8 1.4-3.8 3.9v2.1H8v2.9h2.5V21Z" />
+		{:else if name === 'tiktok'}
+			<path fill="currentColor" d="M16.7 5.9A4.2 4.2 0 0 1 15.6 3h-3v12.1a2.6 2.6 0 1 1-2.6-2.6c.3 0 .6 0 .8.1V9.5a5.7 5.7 0 1 0 4.8 5.6V9.2a7.2 7.2 0 0 0 4.2 1.3v-3a4.2 4.2 0 0 1-3.1-1.6Z" />
+		{:else if name === 'whatsapp'}
+			<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M4 20.2l1.2-3.8a8.2 8.2 0 1 1 3 2.9Z" />
+			<path fill="currentColor" d="M9.3 8.3c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c-.1.1-.1.3 0 .5.5.9 1.3 1.7 2.3 2.2.2.1.4.1.5 0l.6-.7c.2-.2.4-.2.6-.1l1.5.7c.2.1.4.3.3.5 0 .5-.2 1.2-.8 1.5-.6.4-1.5.4-2.6 0a8 8 0 0 1-4.4-4.2c-.4-1-.4-2 .3-3.2Z" />
+		{/if}
 	</svg>
 {/snippet}
 
@@ -203,9 +229,9 @@
 			</nav>
 
 			<a href="#top" class="il-logo" onclick={closeNav} aria-label="{NAME} — back to top">
-				{@render mark(34)}
+				<span class="il-mark" style={markStyle} aria-hidden="true"></span>
 				<span class="il-logo-text">
-					<span class="il-wordmark">{C.wordmark}</span>
+					{@render wordmark()}
 					<span class="il-logo-sub">{C.logoSub}</span>
 				</span>
 			</a>
@@ -234,7 +260,7 @@
 					{/each}
 				</nav>
 				<a class="il-menu-phone" href={PHONE.tel}>{C.visit.labels.call} · {PHONE.display}</a>
-				<div class="il-menu-deco" aria-hidden="true">{@render sparkle()}</div>
+				<div class="il-menu-deco" aria-hidden="true">{@render sprig()}</div>
 			</div>
 		{/if}
 	</header>
@@ -245,7 +271,7 @@
 			<h1 class="il-sr-only">{C.hero.h1}</h1>
 
 			<div class="il-hero-stage">
-				<div class="il-hero-ring" aria-hidden="true">{@render moon()}</div>
+				<div class="il-hero-ring" aria-hidden="true">{@render sprig()}</div>
 				<div class="il-hero-frame">
 					<img class="il-hero-poster" src={IMAGES.hero} alt={C.hero.imageAlt} fetchpriority="high" />
 					{#if allowMotion && IMAGES.heroVideo}
@@ -279,7 +305,7 @@
 				<p class="il-hero-sub">{C.hero.sub}</p>
 				<div class="il-hero-cta">
 					<button class="il-btn il-btn-fill" onclick={() => openBooking()}>{C.book}</button>
-					<a class="il-btn" href="#menu">{C.hero.view}</a>
+					<a class="il-btn" href="#services">{C.hero.view}</a>
 				</div>
 				<a class="il-scroll" href="#about">
 					<span>{C.hero.scroll}</span>
@@ -288,7 +314,7 @@
 			</div>
 		</section>
 
-		<!-- ============================== ABOUT ============================== -->
+		<!-- ============================== ABOUT (band) ============================== -->
 		{@render wave('var(--plum)')}
 		<section class="il-band il-about" id="about">
 			<div class="il-about-blob" aria-hidden="true">{@render clover()}</div>
@@ -321,11 +347,11 @@
 		{@render wave('var(--plum)', true)}
 
 		<!-- ============================== MARQUEE ============================== -->
-		<div class="il-marquee" aria-hidden="true" use:marqueeFill={(n) => (heroCopies = n)}>
+		<div class="il-marquee" aria-hidden="true" use:marqueeFill={(n) => (marqueeCopies = n)}>
 			<div class="il-marquee-track">
 				{#each [0, 1] as half (half)}
 					<div class="il-marquee-half">
-						{#each { length: heroCopies }, i (i)}
+						{#each { length: marqueeCopies }, i (i)}
 							<span>{C.marquee.join('  ✦  ')}&nbsp; ✦ &nbsp;</span>
 						{/each}
 					</div>
@@ -333,77 +359,84 @@
 			</div>
 		</div>
 
-		<!-- ============================== MASSAGES ============================== -->
-		<section class="il-section il-treatments" id="massages">
+		<!-- ============================== REVIEWS ============================== -->
+		<section class="il-section il-reviews" id="reviews">
 			<div class="il-section-head" use:reveal>
-				<span class="il-head-spark" aria-hidden="true">{@render sparkle()}</span>
-				<p class="il-eyebrow">{C.massages.eyebrow}</p>
-				<h2 class="il-title">{C.massages.title}</h2>
-				<p class="il-intro">{C.massages.intro}</p>
+				<span class="il-head-spark left" aria-hidden="true">{@render sparkle()}</span>
+				<p class="il-eyebrow">{C.reviews.eyebrow}</p>
+				<h2 class="il-title">{C.reviews.title}</h2>
+				<p class="il-reviews-sub">
+					<span class="il-stars" aria-hidden="true">★★★★★</span>
+					<a href={LINKS.google} target="_blank" rel="noopener noreferrer">{C.reviews.rating}</a>
+				</p>
 			</div>
-			<div class="il-cards" use:reveal>
-				{#each C.massages.cards as card}
-					<article class="il-card">
-						<button
-							class="il-card-media"
-							onclick={() => openBooking(card.service)}
-							aria-label="{card.title} — {C.massages.pill}"
-						>
-							<img src={card.img} alt={card.alt} loading="lazy" />
-						</button>
-						<h3 class="il-card-title">
-							{card.title}
-							{@render underline()}
-						</h3>
-						<p class="il-card-line">{card.line}</p>
-						<button class="il-btn il-btn-sm" onclick={() => openBooking(card.service)}>{C.massages.pill}</button>
-					</article>
+			<!-- one wall: written reviews and still-life photos interleaved
+			     (order + tile ratios come from FEED in business.js) -->
+			<div class="il-feed" use:reveal>
+				{#each FEED as tile (tile.kind + tile.i)}
+					{#if tile.kind === 'review'}
+						{@const r = REVIEWS[tile.i]}
+						{#if r}
+							<figure class="il-review">
+								{#if r.source === 'google'}
+									<span class="il-gmark" title={C.reviews.srGoogle}>
+										{@render googleG()}
+										<span class="il-sr-only">{C.reviews.srGoogle}</span>
+									</span>
+								{/if}
+								<span class="il-stars il-review-stars" aria-label="Rated 5 out of 5 stars">★★★★★</span>
+								<blockquote>{r.text}</blockquote>
+								<figcaption>
+									<strong>{r.name}</strong>
+									{#if r.place}<span>{r.place}</span>{/if}
+								</figcaption>
+							</figure>
+						{/if}
+					{:else if IMAGES.details[tile.i]}
+						<figure class="il-feed-tile" style="aspect-ratio:{tile.ratio}">
+							<img src={IMAGES.details[tile.i]} alt="" loading="lazy" />
+						</figure>
+					{/if}
 				{/each}
+			</div>
+			<div class="il-reviews-more" use:reveal>
+				<a class="il-btn" href={LINKS.google} target="_blank" rel="noopener noreferrer">{C.reviews.google} ↗</a>
+				<a class="il-btn il-btn-ig" href={SOCIAL.instagram.url} target="_blank" rel="noopener noreferrer">
+					<span class="il-btn-glyph">{@render glyph('instagram')}</span>
+					{SOCIAL.instagram.handle} ↗
+				</a>
 			</div>
 		</section>
 
-		<!-- ============================== MENU & PRICES ============================== -->
+		<!-- ============================== SERVICES (band) ============================== -->
 		{@render wave('var(--plum)')}
-		<section class="il-band il-pricing" id="menu">
+		<section class="il-band il-pricing" id="services">
 			<div class="il-section-head" use:reveal>
-				<p class="il-eyebrow il-eyebrow-onband">{C.menu.eyebrow}</p>
-				<h2 class="il-title il-title-onband">{C.menu.title}</h2>
+				<p class="il-eyebrow il-eyebrow-onband">{C.services.eyebrow}</p>
+				<h2 class="il-title il-title-onband">{C.services.title}</h2>
 			</div>
 			<div class="il-price-grid" use:reveal>
 				<div class="il-price-card">
+					<h3>{C.services.massageTitle}</h3>
 					<ul>
-						{#each SERVICES as s (s.id)}
-							<li>
-								<span class="il-price-name">
-									{s.name}
-									<span class="il-price-note">{s.note}</span>
-								</span>
-								<span class="il-price-dots" aria-hidden="true"></span>
-								<span class="il-price-opts">
-									{#each s.prices as p}
-										<span class="il-price-opt">
-											<span class="il-price-min">{p.min} min</span>
-											<span class="il-price-val">${p.price}</span>
-										</span>
-									{/each}
-								</span>
-							</li>
+						{#each massageServices as s (s.id)}
+							{@render serviceRow(s)}
 						{/each}
 					</ul>
 				</div>
 				<div class="il-price-side">
 					<div class="il-price-card">
-						<h3>{C.menu.addOnsTitle}</h3>
+						<h3>{C.services.beautyTitle}</h3>
 						<ul>
-							{#each ADD_ONS as a}
-								<li>
-									<span class="il-price-name">{a.name}</span>
-									<span class="il-price-dots" aria-hidden="true"></span>
-									<span class="il-price-val">+${a.price}</span>
-								</li>
+							{#each beautyServices as s (s.id)}
+								{@render serviceRow(s)}
 							{/each}
 						</ul>
-						<p class="il-price-foot">{C.menu.addOnsNote}</p>
+						<p class="il-price-foot">{C.services.ratesNote}</p>
+						<p class="il-price-foot">
+							{C.services.outcallsNote}
+							<a href="#outcalls">{C.services.outcallsLink} →</a>
+						</p>
 					</div>
 					<button class="il-btn il-btn-cream" onclick={() => openBooking()}>{C.book}</button>
 				</div>
@@ -430,8 +463,12 @@
 							<a href={PHONE.tel}>{PHONE.display}</a>
 						</li>
 						<li>
+							<span class="il-contact-label">{C.visit.labels.whatsapp}</span>
+							<a href={PHONE.whatsapp} target="_blank" rel="noopener noreferrer">{PHONE.display}</a>
+						</li>
+						<li>
 							<span class="il-contact-label">{C.visit.labels.instagram}</span>
-							<a href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer">{INSTAGRAM.handle}</a>
+							<a href={SOCIAL.instagram.url} target="_blank" rel="noopener noreferrer">{SOCIAL.instagram.handle}</a>
 						</li>
 					</ul>
 
@@ -472,109 +509,47 @@
 			</div>
 		</section>
 
-		<!-- ============================== REVIEWS ============================== -->
-		<div class="il-marquee il-marquee-soft" aria-hidden="true" use:marqueeFill={(n) => (reviewCopies = n)}>
-			<div class="il-marquee-track">
-				{#each [0, 1] as half (half)}
-					<div class="il-marquee-half">
-						{#each { length: reviewCopies }, i (i)}
-							<span>{C.reviews.marquee}&nbsp; ✦ &nbsp;</span>
-						{/each}
-					</div>
-				{/each}
-			</div>
-		</div>
-		<section class="il-section il-reviews" id="reviews">
-			<div class="il-section-head" use:reveal>
-				<span class="il-head-spark left" aria-hidden="true">{@render sparkle()}</span>
-				<p class="il-eyebrow">{C.reviews.eyebrow}</p>
-				<h2 class="il-title">{C.reviews.title}</h2>
-				{#if hasSamples}
-					<p class="il-reviews-sub">{C.reviews.sampleNote}</p>
-				{/if}
-			</div>
-			<!-- one wall: written reviews and still-life photos interleaved
-			     (order + tile ratios come from FEED in business.js) -->
-			<div class="il-feed" use:reveal>
-				{#each FEED as tile (tile.kind + tile.i)}
-					{#if tile.kind === 'review'}
-						{@const r = REVIEWS[tile.i]}
-						{#if r}
-							<figure class="il-review">
-								{#if r.source === 'google'}
-									<span class="il-gmark" title={C.reviews.srGoogle}>
-										{@render googleG()}
-										<span class="il-sr-only">{C.reviews.srGoogle}</span>
-									</span>
-								{/if}
-								<span class="il-stars il-review-stars" aria-label="Rated 5 out of 5 stars">★★★★★</span>
-								<blockquote>{r.text}</blockquote>
-								<figcaption>
-									<strong>{r.name}</strong>
-									<span>{r.place}</span>
-								</figcaption>
-							</figure>
-						{/if}
-					{:else if IMAGES.details[tile.i]}
-						<figure class="il-feed-tile" style="aspect-ratio:{tile.ratio}">
-							<img src={IMAGES.details[tile.i]} alt="" loading="lazy" />
-						</figure>
-					{/if}
-				{/each}
-			</div>
-			<div class="il-reviews-more" use:reveal>
-				<a class="il-btn" href={LINKS.google} target="_blank" rel="noopener noreferrer">{C.reviews.google} ↗</a>
-				<a class="il-btn il-btn-ig" href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer">
-					<span class="il-btn-glyph" aria-hidden="true">{@render igGlyph()}</span>
-					{INSTAGRAM.handle} ↗
-				</a>
-			</div>
-		</section>
-
-		<!-- ============================== COUPLES ============================== -->
-		<section class="il-offer-band" id="couples">
+		<!-- ============================== OUT-CALLS ============================== -->
+		<section class="il-offer-band" id="outcalls">
 			<div class="il-offer-squiggle" aria-hidden="true">{@render squiggle()}</div>
 			<div class="il-offer" use:reveal>
 				<div class="il-offer-media">
-					<img src={IMAGES.hotStone} alt={C.couples.imageAlt} loading="lazy" />
+					<img src={IMAGES.outcalls} alt={C.outcalls.imageAlt} loading="lazy" />
 				</div>
 				<div class="il-offer-copy">
-					<p class="il-eyebrow">{C.couples.eyebrow}</p>
-					<h2 class="il-title il-offer-title">{C.couples.title}</h2>
-					<p class="il-offer-body">{C.couples.body}</p>
-					{#if C.couples.price}
-						<p class="il-offer-price">{C.couples.price}</p>
-					{/if}
+					<p class="il-eyebrow">{C.outcalls.eyebrow}</p>
+					<h2 class="il-title il-offer-title">{C.outcalls.title}</h2>
+					<p class="il-offer-body">{C.outcalls.body}</p>
 					<ul class="il-offer-perks">
-						{#each C.couples.perks as perk}
+						{#each C.outcalls.perks as perk}
 							<li><span class="il-perk-mark" aria-hidden="true">✦</span>{perk}</li>
 						{/each}
 					</ul>
 					<div class="il-offer-cta">
-						<button class="il-btn il-btn-fill" onclick={() => openBooking('couples')}>{C.couples.claim}</button>
-						<a class="il-btn" href="#menu">{C.couples.see}</a>
+						<button class="il-btn il-btn-fill" onclick={() => openBooking('', 'outcall')}>{C.outcalls.claim}</button>
+						<a class="il-btn" href={PHONE.whatsapp} target="_blank" rel="noopener noreferrer">{C.outcalls.whatsapp} ↗</a>
 					</div>
-					<p class="il-offer-reassure">{C.couples.reassurance}</p>
+					<p class="il-offer-reassure">{C.outcalls.reassurance}</p>
 				</div>
 			</div>
 		</section>
 	</main>
 
-	<!-- ============================== FOOTER ============================== -->
+	<!-- ============================== FOOTER (band) ============================== -->
 	{@render wave('var(--plum)')}
 	<footer class="il-footer">
 		<div class="il-footer-brand">
-			{@render mark(46)}
-			<span class="il-footer-wordmark">{NAME}</span>
+			<span class="il-mark il-mark-lg" style={markStyle} aria-hidden="true"></span>
+			<span class="il-footer-wordmark">{@render wordmark()}<span class="il-sr-only">{NAME}</span></span>
 			<span class="il-footer-tagline">{C.footer.tagline}</span>
 		</div>
 
 		<div class="il-footer-grid">
 			<div class="il-footer-col">
-				<h3>{C.footer.massagesTitle}</h3>
+				<h3>{C.footer.servicesTitle}</h3>
 				<ul>
 					{#each SERVICES as s (s.id)}
-						<li><a href="#menu">{s.name}</a></li>
+						<li><a href="#services">{s.name}</a></li>
 					{/each}
 				</ul>
 			</div>
@@ -592,7 +567,7 @@
 					{ADDRESS.lines[0]}<br />
 					{ADDRESS.lines[1]}<br />
 					<a href={PHONE.tel}>{PHONE.display}</a><br />
-					<a href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer">{INSTAGRAM.handle}</a>
+					<a href={SOCIAL.instagram.url} target="_blank" rel="noopener noreferrer">{SOCIAL.instagram.handle}</a>
 				</address>
 			</div>
 			<div class="il-footer-col">
@@ -608,14 +583,16 @@
 		</div>
 
 		<div class="il-footer-social">
-			<a href={INSTAGRAM.url} target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-				{@render igGlyph()}
+			{#each Object.entries(SOCIAL) as [key, s] (key)}
+				<a href={s.url} target="_blank" rel="noopener noreferrer" aria-label="{s.label} — {s.handle}">
+					{@render glyph(key)}
+				</a>
+			{/each}
+			<a href={PHONE.whatsapp} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp — {PHONE.display}">
+				{@render glyph('whatsapp')}
 			</a>
 			<a href={LINKS.google} target="_blank" rel="noopener noreferrer" aria-label="Google reviews">
 				{@render googleG()}
-			</a>
-			<a href={LINKS.yelp} target="_blank" rel="noopener noreferrer" aria-label="Yelp">
-				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 3.6 L11.8 11 L6.6 15.4 M11.8 11 L19.6 8.8 M13.8 14.2 L19 18.2 M12.6 16.2 L12.2 21" /></svg>
 			</a>
 		</div>
 
@@ -630,9 +607,9 @@
 	/* =====================================================================
 	   MYSTIC MASSAGE — scoped design system, namespaced il-* (inherited from
 	   the Illustrative theme). Warm storybook studio, recoloured moonlit:
-	   cream paper, deep plum wave bands, moon-gold accents, chunky
-	   soft-serif display (Fraunces), rounded imagery, sparkle, moon and
-	   clover doodles, marquee strips, and a plum wave-top footer.
+	   cream paper, deep violet wave bands, orchid accents, chunky
+	   soft-serif display (Fraunces), rounded imagery, sparkle, leaf and
+	   clover doodles, a marquee strip, and a violet wave-top footer.
 	   Palette + type tokens live on :root in app.css (the booking modal
 	   shares them); only page-layout tokens are set here.
 	   ===================================================================== */
@@ -649,7 +626,7 @@
 	}
 
 	.il-page :global(::selection) {
-		background: rgba(69, 48, 95, 0.3);
+		background: rgba(66, 32, 95, 0.3);
 	}
 	.il-page a:focus-visible,
 	.il-page button:focus-visible {
@@ -695,10 +672,6 @@
 	.il-title-onband {
 		color: var(--on-plum);
 	}
-	.il-intro {
-		max-width: 58ch;
-		margin: 0 auto;
-	}
 	.il-section {
 		padding: clamp(70px, 9vw, 118px) var(--rail);
 	}
@@ -713,7 +686,7 @@
 		top: -12px;
 		right: clamp(0px, 7vw, 110px);
 		width: clamp(26px, 2.8vw, 38px);
-		color: var(--gold);
+		color: var(--orchid);
 		transform: rotate(8deg);
 	}
 	.il-head-spark.left {
@@ -843,7 +816,7 @@
 	}
 	.il-announce-x:hover {
 		opacity: 1;
-		background: rgba(251, 243, 232, 0.15);
+		background: rgba(252, 244, 238, 0.15);
 	}
 	.il-announce-x svg {
 		width: 14px;
@@ -867,7 +840,7 @@
 		background: color-mix(in srgb, var(--cream) 92%, transparent);
 		backdrop-filter: blur(10px) saturate(1.1);
 		-webkit-backdrop-filter: blur(10px) saturate(1.1);
-		border-color: rgba(90, 58, 115, 0.22);
+		border-color: rgba(94, 43, 136, 0.22);
 	}
 	.il-header-inner {
 		max-width: 1400px;
@@ -901,29 +874,51 @@
 	.il-logo {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
-		color: var(--plum-deep);
+		gap: 11px;
+		color: var(--ink);
 		text-decoration: none;
 		justify-self: center;
+	}
+	/* the client's logo mark — one traced SVG used as a mask, so the
+	   gradient here and the cream footer version share a file */
+	.il-mark {
+		display: block;
+		flex: none;
+		width: 50px;
+		aspect-ratio: 1184 / 1040;
+		background: var(--logo-gradient);
+		-webkit-mask: var(--mark) center / contain no-repeat;
+		mask: var(--mark) center / contain no-repeat;
+	}
+	.il-mark-lg {
+		width: clamp(86px, 9vw, 112px);
+		background: var(--on-plum);
 	}
 	.il-logo-text {
 		display: flex;
 		flex-direction: column;
-		line-height: 1.05;
+		align-items: center;
+		gap: 4px;
 	}
 	.il-wordmark {
-		font-family: var(--display);
-		font-weight: 560;
-		font-size: 25px;
-		letter-spacing: 0.01em;
+		display: block;
+		width: 150px;
+		height: auto;
+		overflow: visible;
+	}
+	.il-wordmark text {
+		font-family: var(--wordmark);
+		font-weight: 800;
+		font-size: 108px;
+		fill: currentColor;
 	}
 	.il-logo-sub {
 		font-family: var(--body);
 		font-size: 6.8px;
 		font-weight: 600;
 		letter-spacing: 0.34em;
-		color: var(--gold-deep);
-		margin-top: 3px;
+		color: var(--orchid-deep);
+		line-height: 1;
 	}
 	.il-header-right {
 		display: flex;
@@ -938,11 +933,11 @@
 		color: var(--plum-deep);
 		white-space: nowrap;
 		text-decoration: underline;
-		text-decoration-color: rgba(90, 58, 115, 0.3);
+		text-decoration-color: rgba(94, 43, 136, 0.3);
 		text-underline-offset: 5px;
 	}
 	.il-header-phone:hover {
-		text-decoration-color: var(--gold);
+		text-decoration-color: var(--orchid);
 	}
 	.il-book-short {
 		display: none;
@@ -1002,7 +997,7 @@
 		line-height: 1.3;
 	}
 	.il-menu nav a:hover {
-		color: var(--gold-deep);
+		color: var(--orchid-deep);
 	}
 	.il-menu-phone {
 		align-self: flex-start;
@@ -1086,7 +1081,7 @@
 		font-style: italic;
 		font-size: clamp(52px, 8.4vw, 130px);
 		font-weight: 500;
-		color: var(--gold);
+		color: var(--orchid);
 	}
 	.il-hero-squiggle {
 		position: absolute;
@@ -1103,8 +1098,10 @@
 		position: absolute;
 		top: clamp(-36px, -2.4vw, -16px);
 		right: clamp(40px, 6vw, 110px);
-		width: clamp(72px, 8vw, 128px);
-		color: var(--lilac);
+		width: clamp(64px, 7vw, 110px);
+		color: var(--orchid);
+		opacity: 0.85;
+		transform: rotate(-8deg);
 	}
 	.il-hero-ring :global(svg) {
 		width: 100%;
@@ -1114,7 +1111,7 @@
 		top: -9%;
 		right: clamp(10px, 1.6vw, 40px);
 		width: clamp(34px, 3.6vw, 52px);
-		color: var(--gold);
+		color: var(--orchid);
 		animation: il-float 6s ease-in-out infinite alternate;
 	}
 	.il-hero-sparkle :global(svg) {
@@ -1145,7 +1142,7 @@
 		top: -34px;
 		right: clamp(10px, 6vw, 46px);
 		width: clamp(26px, 2.6vw, 36px);
-		color: var(--gold);
+		color: var(--orchid);
 		transform: rotate(10deg);
 	}
 	.il-intro-spark :global(svg) {
@@ -1209,7 +1206,7 @@
 		top: -30px;
 		left: -60px;
 		width: clamp(180px, 20vw, 300px);
-		color: rgba(251, 243, 232, 0.12);
+		color: rgba(252, 244, 238, 0.12);
 		pointer-events: none;
 	}
 	.il-about-blob :global(svg) {
@@ -1232,7 +1229,7 @@
 		border-radius: 24px;
 		padding: 12px;
 		transform: rotate(-2deg);
-		box-shadow: 0 24px 50px -24px rgba(48, 30, 62, 0.55);
+		box-shadow: 0 24px 50px -24px rgba(40, 16, 58, 0.55);
 	}
 	.il-about-card img {
 		display: block;
@@ -1267,14 +1264,14 @@
 		font-style: italic;
 		font-size: clamp(19px, 2.2vw, 25px);
 		line-height: 1.4;
-		color: #f0cf8a;
+		color: var(--orchid-light);
 		margin: 22px 0 26px;
 	}
 	.il-stats {
 		max-width: var(--maxw);
 		margin: clamp(38px, 5vw, 60px) auto 0;
 		padding: clamp(24px, 3vw, 36px) 0 0;
-		border-top: 1px solid rgba(251, 243, 232, 0.3);
+		border-top: 1px solid rgba(252, 244, 238, 0.3);
 		list-style: none;
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
@@ -1303,9 +1300,6 @@
 		overflow: hidden;
 		background: var(--lilac-pale);
 		padding: 13px 0;
-	}
-	.il-marquee-soft {
-		background: var(--cream-2);
 	}
 	.il-marquee-track {
 		display: flex;
@@ -1336,68 +1330,7 @@
 		}
 	}
 
-	/* ================================================================
-	   MASSAGES — arch cards
-	   ================================================================ */
-	.il-cards {
-		max-width: var(--maxw);
-		margin: 0 auto;
-		display: grid;
-		grid-template-columns: repeat(3, 1fr);
-		gap: clamp(24px, 3.4vw, 48px);
-	}
-	.il-card {
-		text-align: center;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		transition: transform 0.35s var(--ease);
-	}
-	.il-card:hover {
-		transform: translateY(-6px);
-	}
-	.il-card-media {
-		width: 100%;
-		border-radius: 300px 300px 26px 26px;
-		overflow: hidden;
-		aspect-ratio: 3 / 3.8;
-		padding: 0;
-		display: block;
-	}
-	.il-card-media img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-		transition: transform 0.7s var(--ease);
-	}
-	.il-card-media:hover img {
-		transform: scale(1.05);
-	}
-	.il-card-title {
-		font-family: var(--display);
-		font-size: clamp(21px, 2.2vw, 26px);
-		font-weight: 560;
-		color: var(--gold-deep);
-		margin: 22px 0 2px;
-		line-height: 1.25;
-	}
-	.il-underline {
-		display: block;
-		width: min(150px, 70%);
-		height: 10px;
-		margin: 6px auto 0;
-		color: var(--gold);
-	}
-	.il-card-line {
-		font-size: 14px;
-		max-width: 40ch;
-		margin: 12px 0 20px;
-	}
-	.il-card > .il-btn {
-		margin-top: auto;
-	}
-
-	/* ================================================================
+/* ================================================================
 	   MENU — plum band with cream menu cards
 	   ================================================================ */
 	.il-price-grid {
@@ -1412,7 +1345,7 @@
 		background: var(--card);
 		border-radius: 26px;
 		padding: clamp(26px, 3.4vw, 44px);
-		box-shadow: 0 24px 50px -28px rgba(48, 30, 62, 0.55);
+		box-shadow: 0 24px 50px -28px rgba(40, 16, 58, 0.55);
 	}
 	.il-price-card h3 {
 		font-family: var(--display);
@@ -1433,7 +1366,7 @@
 		padding: 11px 0;
 	}
 	.il-price-card li + li {
-		border-top: 1px dashed rgba(61, 50, 71, 0.18);
+		border-top: 1px dashed rgba(46, 36, 51, 0.18);
 	}
 	.il-price-name {
 		font-size: 13.5px;
@@ -1464,16 +1397,45 @@
 		font-size: 11px;
 		font-weight: 500;
 		letter-spacing: 0.08em;
-		color: var(--gold-deep);
+		color: var(--orchid-deep);
 	}
 	.il-price-foot {
 		font-size: 12px;
+		line-height: 1.7;
 		color: var(--ink-soft);
 		margin: 14px 0 0;
 	}
+	.il-price-foot a {
+		color: var(--plum-deep);
+		font-weight: 600;
+		white-space: nowrap;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.il-price-book {
+		flex: none;
+		font-size: 10.5px;
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--plum-deep);
+		padding: 7px 14px;
+		border: 1.5px solid rgba(94, 43, 136, 0.35);
+		border-radius: 999px;
+		white-space: nowrap;
+		transition:
+			background-color 0.2s var(--ease),
+			color 0.2s var(--ease),
+			border-color 0.2s var(--ease);
+	}
+	.il-price-book:hover {
+		background: var(--plum-deep);
+		border-color: var(--plum-deep);
+		color: var(--on-plum);
+	}
 	.il-price-dots {
 		flex: 1;
-		border-bottom: 2px dotted rgba(90, 58, 115, 0.35);
+		border-bottom: 2px dotted rgba(94, 43, 136, 0.35);
 		transform: translateY(-4px);
 		min-width: 24px;
 	}
@@ -1538,12 +1500,12 @@
 		font-weight: 600;
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
-		color: var(--gold-deep);
+		color: var(--orchid-deep);
 	}
 	.il-contact-list a {
 		color: var(--ink);
 		text-decoration: underline;
-		text-decoration-color: rgba(90, 58, 115, 0.35);
+		text-decoration-color: rgba(94, 43, 136, 0.35);
 		text-underline-offset: 4px;
 	}
 	.il-contact-list a:hover {
@@ -1580,7 +1542,7 @@
 		max-width: 52ch;
 		margin: 0 0 28px;
 		padding-top: 16px;
-		border-top: 1px dashed rgba(90, 58, 115, 0.3);
+		border-top: 1px dashed rgba(94, 43, 136, 0.3);
 	}
 	.il-visit-cta {
 		display: flex;
@@ -1594,7 +1556,7 @@
 		border-radius: 26px;
 		overflow: hidden;
 		background: var(--cream-2);
-		box-shadow: 0 26px 54px -30px rgba(48, 30, 62, 0.4);
+		box-shadow: 0 26px 54px -30px rgba(40, 16, 58, 0.4);
 	}
 	.il-map-frame iframe {
 		display: block;
@@ -1634,13 +1596,24 @@
 	   ================================================================ */
 
 	.il-reviews-sub {
-		font-size: 12.5px;
-		font-style: italic;
+		display: inline-flex;
+		align-items: baseline;
+		gap: 10px;
+		font-size: 13px;
 		color: var(--ink-soft);
 		margin: 4px 0 0;
 	}
+	.il-reviews-sub a {
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: rgba(94, 43, 136, 0.3);
+		text-underline-offset: 4px;
+	}
+	.il-reviews-sub a:hover {
+		color: var(--plum-deep);
+	}
 	.il-stars {
-		color: var(--gold);
+		color: var(--orchid);
 		letter-spacing: 0.2em;
 	}
 	.il-feed {
@@ -1664,10 +1637,10 @@
 		position: relative;
 		margin: 0;
 		background: var(--card);
-		border: 1px solid rgba(90, 58, 115, 0.14);
+		border: 1px solid rgba(94, 43, 136, 0.14);
 		border-radius: 22px;
 		padding: 26px 26px 22px;
-		box-shadow: 0 20px 44px -30px rgba(48, 30, 62, 0.35);
+		box-shadow: 0 20px 44px -30px rgba(40, 16, 58, 0.35);
 		display: flex;
 		flex-direction: column;
 		transition:
@@ -1676,7 +1649,7 @@
 	}
 	.il-review:hover {
 		transform: translateY(-5px);
-		box-shadow: 0 28px 52px -30px rgba(48, 30, 62, 0.45);
+		box-shadow: 0 28px 52px -30px rgba(40, 16, 58, 0.45);
 	}
 	.il-gmark {
 		position: absolute;
@@ -1724,14 +1697,14 @@
 		border-radius: 22px;
 		overflow: hidden;
 		background: var(--cream-2);
-		box-shadow: 0 20px 44px -30px rgba(48, 30, 62, 0.35);
+		box-shadow: 0 20px 44px -30px rgba(40, 16, 58, 0.35);
 		transition:
 			transform 0.3s var(--ease),
 			box-shadow 0.3s var(--ease);
 	}
 	.il-feed-tile:hover {
 		transform: translateY(-5px);
-		box-shadow: 0 28px 52px -30px rgba(48, 30, 62, 0.45);
+		box-shadow: 0 28px 52px -30px rgba(40, 16, 58, 0.45);
 	}
 	.il-feed-tile img {
 		display: block;
@@ -1793,7 +1766,7 @@
 		margin: 0 auto;
 		background: var(--card);
 		border-radius: 30px;
-		box-shadow: 0 34px 70px -38px rgba(48, 30, 62, 0.5);
+		box-shadow: 0 34px 70px -38px rgba(40, 16, 58, 0.5);
 		display: grid;
 		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
 		overflow: hidden;
@@ -1820,14 +1793,6 @@
 		max-width: 56ch;
 		margin: 0 0 18px;
 	}
-	.il-offer-price {
-		font-family: var(--display);
-		font-size: 19px;
-		font-weight: 560;
-		line-height: 1.4;
-		color: var(--gold-deep);
-		margin: 0 0 16px;
-	}
 	.il-offer-perks {
 		list-style: none;
 		margin: 0 0 26px;
@@ -1841,7 +1806,7 @@
 		color: var(--ink-soft);
 	}
 	.il-perk-mark {
-		color: var(--gold);
+		color: var(--orchid);
 		margin-right: 8px;
 	}
 	.il-offer-cta {
@@ -1875,10 +1840,12 @@
 		margin-bottom: clamp(36px, 5vw, 56px);
 	}
 	.il-footer-wordmark {
-		font-family: var(--display);
-		font-size: clamp(34px, 4.4vw, 52px);
-		font-weight: 560;
-		line-height: 1.1;
+		display: block;
+		width: clamp(240px, 30vw, 360px);
+		margin-top: 6px;
+	}
+	.il-footer-wordmark .il-wordmark {
+		width: 100%;
 	}
 	.il-footer-tagline {
 		font-size: 12.5px;
@@ -1929,7 +1896,7 @@
 	}
 	.il-footer-col address a {
 		text-decoration: underline;
-		text-decoration-color: rgba(251, 243, 232, 0.4);
+		text-decoration-color: rgba(252, 244, 238, 0.4);
 		text-underline-offset: 4px;
 	}
 	.il-footer-hours {
@@ -1964,7 +1931,7 @@
 	.il-footer-social a {
 		width: 42px;
 		height: 42px;
-		border: 1.5px solid rgba(251, 243, 232, 0.55);
+		border: 1.5px solid rgba(252, 244, 238, 0.55);
 		border-radius: 50%;
 		display: flex;
 		align-items: center;
@@ -1986,7 +1953,7 @@
 		height: 19px;
 	}
 	.il-footer-legal {
-		border-top: 1px solid rgba(251, 243, 232, 0.28);
+		border-top: 1px solid rgba(252, 244, 238, 0.28);
 		max-width: var(--maxw);
 		margin: 0 auto;
 		padding: 22px 0 30px;
@@ -2025,10 +1992,6 @@
 		.il-hero-frame {
 			aspect-ratio: 16 / 9;
 		}
-		.il-cards {
-			grid-template-columns: 1fr;
-			max-width: 460px;
-		}
 		.il-price-grid,
 		.il-visit-grid,
 		.il-about-inner {
@@ -2062,7 +2025,13 @@
 			display: none;
 		}
 		.il-wordmark {
-			font-size: 19px;
+			width: 112px;
+		}
+		.il-logo .il-mark {
+			width: 38px;
+		}
+		.il-footer-wordmark .il-wordmark {
+			width: 100%;
 		}
 		.il-book-long {
 			display: none;

@@ -1,9 +1,10 @@
 <script>
-	// Booking request → a pre-filled text message to the studio. There's no
-	// backend: on submit we open `sms:` with the request in the body, so it
-	// reaches the studio's real phone the moment the guest hits send. Desktop
-	// browsers without a messaging app just see the success panel, which
-	// repeats the number to call or text.
+	// Booking request → a pre-filled WhatsApp message or text to the studio.
+	// There's no backend: the studio's own booking link (Linktree) is
+	// WhatsApp, so "Send on WhatsApp" opens wa.me with the request filled in
+	// (works on desktop too, via WhatsApp Web), and "Send as Text" opens the
+	// phone's messages app. Either way it reaches the studio's real phone the
+	// moment the guest hits send.
 	import { tick } from 'svelte';
 	import { booking, closeBooking } from '$lib/booking.svelte.js';
 	import { PHONE, SERVICES, serviceById } from '$lib/business.js';
@@ -14,6 +15,8 @@
 	let name = $state('');
 	let service = $state('');
 	let length = $state(0);
+	let where = $state('studio');
+	let area = $state('');
 	let date = $state('');
 	let time = $state('');
 	let notes = $state('');
@@ -22,16 +25,19 @@
 	let dialog = $state(null);
 
 	const picked = $derived(serviceById(service));
+	// lengths appear only once the client's prices are in business.js
+	const lengths = $derived(picked?.prices ?? []);
 
-	// a Book button can preselect a massage; keep the length valid for it
+	// a Book button can preselect a service and/or an out-call
 	$effect(() => {
 		if (booking.open) {
 			service = booking.service;
+			where = booking.where;
 			tick().then(() => dialog?.querySelector('input')?.focus());
 		}
 	});
 	$effect(() => {
-		if (picked && !picked.prices.some((p) => p.min === length)) length = picked.prices[0].min;
+		if (lengths.length && !lengths.some((p) => p.min === length)) length = lengths[0].min;
 	});
 
 	function when() {
@@ -60,14 +66,20 @@
 		}
 		error = '';
 		const body = C.message({
-			service: picked ? `${picked.name}, ${length} min` : C.serviceAny,
+			service: picked ? (lengths.length ? `${picked.name}, ${length} min` : picked.name) : C.serviceAny,
+			where: where === 'outcall' ? `Out-call — ${area.trim() || 'location to confirm'}` : C.whereStudio,
 			when: when(),
 			name: name.trim(),
 			notes: notes.trim()
 		});
 		done = true;
-		// `?&body=` is the form both iOS and Android Messages accept
-		window.location.href = `${PHONE.sms}?&body=${encodeURIComponent(body)}`;
+		const text = encodeURIComponent(body);
+		if (ev.submitter?.value === 'sms') {
+			// `?&body=` is the form both iOS and Android Messages accept
+			window.location.href = `${PHONE.sms}?&body=${text}`;
+		} else {
+			window.open(`${PHONE.whatsapp}?text=${text}`, '_blank', 'noopener');
+		}
 	}
 
 	function close() {
@@ -76,7 +88,7 @@
 		setTimeout(() => {
 			done = false;
 			error = '';
-			name = notes = date = time = '';
+			name = notes = date = time = area = '';
 			length = 0;
 		}, 260);
 	}
@@ -115,7 +127,7 @@
 								<input id="b-name" bind:value={name} oninput={() => (error = '')} autocomplete="name" />
 								<span class="err">{error}</span>
 							</div>
-							<div class="field" class:full={!picked}>
+							<div class="field" class:full={!lengths.length}>
 								<label for="b-service">{C.service}</label>
 								<select id="b-service" bind:value={service}>
 									<option value="">{C.serviceAny}</option>
@@ -124,14 +136,27 @@
 									{/each}
 								</select>
 							</div>
-							{#if picked}
+							{#if lengths.length}
 								<div class="field">
 									<label for="b-length">{C.length}</label>
 									<select id="b-length" bind:value={length}>
-										{#each picked.prices as p}
+										{#each lengths as p}
 											<option value={p.min}>{p.min} min — ${p.price}</option>
 										{/each}
 									</select>
+								</div>
+							{/if}
+							<div class="field" class:full={where !== 'outcall'}>
+								<label for="b-where">{C.where}</label>
+								<select id="b-where" bind:value={where}>
+									<option value="studio">{C.whereStudio}</option>
+									<option value="outcall">{C.whereOutcall}</option>
+								</select>
+							</div>
+							{#if where === 'outcall'}
+								<div class="field">
+									<label for="b-area">{C.area}</label>
+									<input id="b-area" bind:value={area} placeholder={C.areaPlaceholder} />
 								</div>
 							{/if}
 							<div class="field">
@@ -148,9 +173,10 @@
 							</div>
 						</div>
 						<div class="form-actions">
-							<button type="submit" class="btn btn-primary">{C.submit}</button>
-							<a class="btn btn-ghost" href={PHONE.tel}>{C.call}</a>
+							<button type="submit" value="whatsapp" class="btn btn-primary">{C.whatsapp}</button>
+							<button type="submit" value="sms" class="btn btn-ghost">{C.sms}</button>
 						</div>
+						<p class="form-note"><a href={PHONE.tel}>{C.call}</a></p>
 					</form>
 				{/if}
 			</div>

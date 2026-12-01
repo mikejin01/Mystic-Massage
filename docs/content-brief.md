@@ -1,44 +1,55 @@
 # Mystic Massage — content brief
 
-What on the site is confirmed, what is a placeholder, and what to ask the
-client. All facts live in `src/lib/business.js`; all sentences in
-`src/lib/copy.js`.
+What on the site is confirmed, where it came from, and what's still open.
+All facts live in `src/lib/business.js`; all sentences in `src/lib/copy.js`.
+Sources checked 2026-12-01.
 
 ## Confirmed
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Name | Mystic Massage | client |
-| Address | 36-28 Union St #2R, Flushing, NY 11354 | client (matches a public atly.com listing) |
-| Phone | (315) 944-5539 | client |
+| Name | Mystic Massage (Google: "Mystic Massage NYC") | client, Google Business |
+| Address | 36-28 Union St #2R, Flushing, NY 11354 | client, Google Business |
+| Phone / text / WhatsApp | (315) 944-5539 | client, Google, Linktree, Facebook, TikTok |
+| Hours | Sun–Fri 9 AM–11 PM · Sat 9 AM–1 AM | Google Business |
+| Booking | By appointment only; private sessions. Linktree "Book a massage" → WhatsApp | Facebook, Linktree |
+| Rating | 5.0 on Google, 136 reviews | Google Business |
+| Reviews | 8 Google reviews, quoted verbatim ("…" marks a trim), first name + initial | Google Business |
+| Ownership | Identifies as women-owned and Latino-owned | Google Business attributes |
+| Services | Relaxing, therapeutic, hot stone, reflexology, Reiki energy healing, facial, waxing, out-calls (home / hotel) | Instagram bio + highlights, Facebook intro |
+| Social | Instagram @massagesnyc · Facebook mysticmassage.us · TikTok @nycmassage | client |
+| Logo | Traced from the client's 150 px PNG (`docs/brand/logo-original.png`) | client |
 
-## To confirm with the client
+## Open — ask the client
 
-| Item | Shown now | Notes |
-| --- | --- | --- |
-| Instagram | `@mysticmassage.nyc` | Linked as the business "website" on atly.com. Confirm it's theirs and active. |
-| Unit note | "Unit 2R — one flight up." | Assumes #2R = second floor. Confirm, and ask about the entrance (street door, buzzer, elevator?). |
-| Transit line | "About a 10-minute walk from the 7 train at Flushing–Main St. Metered street parking nearby." | Check the parking wording. |
-| Hours | Every day, 10:00 AM – 10:00 PM | **Placeholder.** Also feeds the Google schema. |
-| Booking note | "Appointments recommended — call or text ahead…" | Do they take walk-ins? Prefer calls or texts? |
-| Services | Swedish, Deep Tissue, Hot Stone, Aromatherapy, Foot Reflexology, Body & Foot Combo, Prenatal, Couples | **Placeholder** menu typical for Flushing. Get their real list. |
-| Prices / lengths | $35–$125 per person; couples $150 / $210 | **Placeholder.** |
-| Add-ons | Cupping +$20, hot stones +$15, aromatherapy oils +$10, scalp & neck +$10 | **Placeholder.** |
-| Couples room | Whole "Bring someone along" section | Only keep it if they have a two-table room. |
-| "Private rooms", "fresh linens for every guest" | About section + stats | Confirm they're accurate. |
-| Reviews | 6 sample reviews, flagged on the page | **Not real.** Pull real ones from Google/Yelp with permission, or link out only. |
-| Photos | Free-license stock | Ask for real photos of the rooms, entrance and team. |
-| Email | not shown | Add one if they want it on the site. |
+| Item | Notes |
+| --- | --- |
+| **Address still current?** | Three Google reviews from 2026 say "the address is in Middle Village, Queens". Google still lists Union St, Flushing. Confirm before launch — it changes the hero, About, Visit, map and schema. |
+| **Prices and session lengths** | None published anywhere. The menu shows a Book button per service and "text for rates". Add `prices` per service in `business.js` and they appear in the menu and booking form. |
+| Logo source file | The supplied PNG is 150 × 150. A vector (SVG/PDF/AI) or large PNG from the logo designer would sharpen the mark. |
+| Logo subline | The file reads "MASAJES · HUANCAYO – LIMA" (Peru). It's left off the site; ask whether it should appear. |
+| Unit note | "Unit 2R — one flight up." assumes #2R = second floor. Confirm, and ask about the entrance/buzzer. |
+| Out-call area | Copy says "anywhere in New York City" (Instagram mentions Manhattan hotel in-room sessions). Confirm the boroughs and any travel fee. |
+| Therapist names | Reviews mention Paty and Linda. The site names no one; add a short team note if they'd like. |
+| Photos | Free-license stock (see `static/assets/images/README.md`). Ask for real photos of the room and entrance. |
+| Email | Not shown. Add one if they want it. |
+
+## Review selection
+
+All 82 loaded reviews were 5 stars. Featured reviews were chosen for what
+they say about the massage, the care and the space. Reviews that comment on
+a therapist's appearance or read as suggestive were deliberately left out, as
+were ones that only mention the Middle Village address.
 
 ## Voice
 
-Calm, warm, unhurried — a little moonlit ("Unwind, a little deeper."), never
-mystical woo or medical claims. The footer disclaimer says massage isn't a
-substitute for medical care.
+Calm, warm, unhurried and professional — drawn from the studio's own
+description: tranquil, immaculate, hospitable, personal, restorative. No
+medical claims; the footer says massage isn't a substitute for medical care.
 
 ## Page sections
 
-Announcement bar (call/text) → Header → Hero → About → Marquee → Massages (3
-arch cards) → Menu & prices → Visit (address, hours, map) → Reviews wall →
-Couples → Footer. Every Book button opens the booking form, which texts the
-request to the studio's phone.
+Announcement (text/call/WhatsApp) → Header → Hero → About (violet) →
+Marquee → Reviews (cream) → Services (violet) → Visit (cream) → Out-calls →
+Footer (violet). Every Book button opens the booking form, which sends the
+request by WhatsApp or text.

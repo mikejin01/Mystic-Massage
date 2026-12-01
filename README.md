@@ -7,13 +7,14 @@ One-page website for **Mystic Massage**, 36-28 Union St #2R, Flushing, NY 11354 
 The design is the **Illustrative** style from the agency's
 [Hourglass-Skincare](https://github.com/mikejin01/Hourglass-Skincare) template —
 cream paper, wave bands, chunky soft-serif type, arch-top photos, hand-drawn
-doodles, marquee strips — recoloured moonlit (deep plum + moon gold) with a
-crescent-moon mark. English only.
+doodles, a marquee strip — recoloured to the client's logo (deep violet +
+orchid, leaf sprigs) with their traced logo mark. English only.
 
-> **Status: demo — placeholder content.** Name, address and phone are real.
-> Hours, services, prices and reviews are placeholders, and the page carries
-> `noindex` until launch. See [docs/content-brief.md](docs/content-brief.md)
-> and [Before launch](#before-launch).
+> **Status: real content, pre-launch.** Address, phone, hours, services,
+> rating and reviews come from the client and their Google/social listings.
+> Prices aren't published anywhere yet, and Google reviews hint the studio may
+> have moved — so the page carries `noindex` until launch. See
+> [docs/content-brief.md](docs/content-brief.md) and [Before launch](#before-launch).
 
 ## Run locally
 
@@ -30,12 +31,14 @@ pnpm preview       # serve the build
 
 | To change… | Edit |
 | --- | --- |
-| Address, phone, Instagram, map/directions links | [`src/lib/business.js`](src/lib/business.js) — `ADDRESS`, `PHONE`, `INSTAGRAM`, `LINKS` |
+| Address, phone/WhatsApp, social accounts, Google listing, map links | [`src/lib/business.js`](src/lib/business.js) — `ADDRESS`, `PHONE`, `SOCIAL`, `LINKS` |
 | Hours (page, footer **and** Google schema) | `business.js` — `HOURS`, `HOURS_NOTE` |
-| Services, prices, add-ons (menu, booking form, footer list) | `business.js` — `SERVICES`, `ADD_ONS` |
+| Services and prices (menu, booking form, footer list) | `business.js` — `SERVICES` (add `prices` per service) |
+| Google rating shown in About + Reviews | `business.js` — `RATING` |
 | Reviews and the reviews-wall layout | `business.js` — `REVIEWS`, `FEED` |
 | Photos | drop files in `static/assets/images/`, paths in `business.js` — `IMAGES` |
 | Any sentence on the page, SEO title/description, booking-form text | [`src/lib/copy.js`](src/lib/copy.js) |
+| Logo mark | `static/assets/brand/logo-mark.svg` (traced from `docs/brand/logo-original.png`); favicon in `static/favicon.svg` |
 | Colours and fonts | `:root` tokens in [`src/app.css`](src/app.css); font request in [`src/app.html`](src/app.html) |
 | Layout and section styles | [`src/lib/SitePage.svelte`](src/lib/SitePage.svelte) (markup + scoped `il-*` CSS) |
 | Booking form behaviour | [`src/lib/BookingModal.svelte`](src/lib/BookingModal.svelte) |
@@ -52,30 +55,32 @@ src/
     business.js            facts: name, address, phone, hours, services, reviews, images → schema
     copy.js                page prose, section by section
     actions.js             reveal-on-scroll + header-scroll actions
-    booking.svelte.js      booking modal open/close + preselected service
+    booking.svelte.js      booking modal open/close + preselected service / out-call
     SitePage.svelte        the whole one-page site + its scoped styles
     BookingModal.svelte    booking request form
   routes/                  +layout (mounts the modal), +page (head/SEO + page)
+static/assets/brand/       logo mark (SVG, used as a CSS mask so it can be recoloured)
 static/assets/images/      free-license stock photos (see its README)
-docs/content-brief.md      what's real, what's placeholder, what to ask the client
+docs/brand/                the client's original logo file
+docs/content-brief.md      sources, open questions for the client
 ```
 
 ## How booking works
 
-There is no backend. Every **Book** button opens a short form (name, massage,
-length, preferred date/time, notes). Submitting opens the guest's messaging app
-with the request pre-filled as a text to the studio's number, so it reaches the
-real phone as soon as they hit send. On a desktop without a messaging app, the
-success panel shows the number to call or text instead.
+There is no backend. Every **Book** button opens a short form (name, service,
+studio or home/hotel visit, preferred date/time, notes). **Send on WhatsApp**
+opens WhatsApp (app or WhatsApp Web) with the request filled in — the studio's
+own booking link is WhatsApp — and **Send as Text** opens the phone's messages
+app. Either way it reaches the studio's real phone when the guest hits send. A
+service's Book button preselects it; "Book an Out-call" preselects a visit.
 
 ## Before launch
 
-- Replace the **sample reviews** in `business.js` with real, attributed ones.
-  Set `sample: false` (or remove the key) and the on-page "sample reviews" notice
-  disappears. `source: 'google'` adds the Google mark to a card.
-- Confirm **hours, services, prices, add-ons and the couples room** with the
-  client, and the Instagram handle (`@mysticmassage.nyc`, from a public listing).
-- Swap stock photos for the client's own if they have them.
+- **Confirm the address** — several 2026 Google reviews say the studio is now in
+  Middle Village, Queens.
+- Add **prices / session lengths** to `SERVICES` once the client shares them.
+- Ask for a **vector logo** (the supplied PNG is 150 px) and real photos.
+- Refresh `RATING.count` now and then.
 - Remove `<meta name="robots" content="noindex, nofollow">` from `src/app.html`.
 
 ## Deploy to GitHub Pages

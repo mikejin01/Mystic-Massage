@@ -1,146 +1,115 @@
 // PAGE COPY — the sentences on the page, section by section (English only).
-// Facts (phone, address, hours, services, prices, reviews) come from
+// Facts (phone, address, hours, services, rating, reviews) come from
 // business.js; anything here that mentions one is derived, not retyped.
-// Voice: calm, warm, unhurried — a little moonlit, never mystical woo.
+// Voice: calm, warm, unhurried, professional — drawn from the studio's own
+// description: tranquil, immaculate, hospitable, personal, restorative.
 
-import { NAME, ADDRESS, PHONE, SERVICES, HOURS, IMAGES, serviceById } from '$lib/business.js';
+import { NAME, ADDRESS, PHONE, RATING, HOURS } from '$lib/business.js';
 
-const minutes = SERVICES.flatMap((s) => s.prices.map((p) => p.min));
-const couples = serviceById('couples');
 const openDaily = HOURS.reduce((n, h) => n + h.days.length, 0) === 7;
 // the number never splits across lines inside running text
-const phone = PHONE.display.replace(' ', '\u00a0');
+const phone = PHONE.display.replace(' ', ' ');
 
 export const COPY = {
 	announcement: {
-		text: 'Now booking — call or text to reserve your room.',
+		text: 'By appointment — text, call, or WhatsApp to book.',
 		cta: PHONE.display
 	},
 	nav: [
 		{ label: 'About', href: '#about' },
-		{ label: 'Massages', href: '#massages' },
-		{ label: 'Menu', href: '#menu' },
 		{ label: 'Reviews', href: '#reviews' },
-		{ label: 'Visit', href: '#visit' }
+		{ label: 'Services', href: '#services' },
+		{ label: 'Visit', href: '#visit' },
+		{ label: 'Out-calls', href: '#outcalls' }
 	],
 	book: 'Book a Massage',
 	bookShort: 'Book',
-	// header lockup: wordmark over a small spaced subline
-	wordmark: 'Mystic',
-	logoSub: 'MASSAGE · FLUSHING',
+	// small spaced line under the header wordmark (the logo file's own
+	// subline is deliberately not reproduced — see docs/content-brief.md)
+	logoSub: 'FLUSHING · NEW YORK',
 	hero: {
 		// the two giant display lines over the hero image
 		line1: 'Unwind,',
 		line2: 'a little deeper.',
 		eyebrow: 'Flushing, Queens',
 		introTitle: 'A calm room upstairs on Union Street.',
-		sub: 'Swedish, deep tissue, hot stone, and foot reflexology in private, softly lit rooms — a short walk from Main Street, and a world away from it.',
-		view: 'See the Menu',
+		sub: 'Relaxing, therapeutic, and hot stone massage, reflexology, and Reiki in a private, spotless room on Union Street — or at your home or hotel anywhere in NYC.',
+		view: 'See Services',
 		scroll: 'Scroll',
 		// visually hidden SEO H1
-		h1: `${NAME} — Massage Spa in Flushing, Queens, NY`,
+		h1: `${NAME} — Massage Studio in Flushing, Queens, NY`,
 		imageAlt: 'A guest resting face-down during a massage in a softly lit room'
 	},
 	about: {
 		eyebrow: 'About Mystic',
 		title: 'The city stays downstairs.',
 		paragraphs: [
-			`${NAME} is a small massage studio one flight up on Union Street. Step off the busiest blocks in Flushing, climb the stairs, and the noise drops away — low light, warm towels, and a room that’s yours for the hour.`,
-			`Every session starts with a short check-in: where it hurts, how much pressure you like, anything you’d rather we skip. Then your therapist builds the massage around that — long Swedish strokes after a busy week, focused deep-tissue work for a stubborn shoulder, or an hour of reflexology for feet that have walked too far.`,
-			`We keep it simple: clean rooms, fresh linens for every guest, clear prices, and no pressure to add anything you didn’t come in for.`
+			`${NAME} is a women- and Latina-owned massage studio one flight up on Union Street. Step off the busiest blocks in Flushing, climb the stairs, and the noise drops away — a tranquil, spotless room that’s yours for the session.`,
+			'Every visit is built around you. Your therapist starts by asking what your body needs — where you’re holding tension, how much pressure feels right — then shapes the session around it with careful, unhurried attention to detail.',
+			'Expect professional, hospitable care from the moment you walk in, and a session designed to leave you calm, restored, and genuinely looked after.'
 		],
 		quote: '“Come in tense. Leave a little lighter.”',
 		cta: 'Plan Your Visit',
 		imageAlt: 'A therapist’s hand resting on a guest’s towel-draped shoulder',
 		stats: [
-			{ stat: String(SERVICES.length), label: 'Massage styles' },
-			{ stat: `${Math.min(...minutes)}–${Math.max(...minutes)}`, label: 'Minute sessions' },
-			{ stat: '1:1', label: 'Private rooms' },
-			openDaily ? { stat: '7', label: 'Days a week' } : { stat: '2', label: 'Therapists for couples' }
+			{ stat: `${RATING.score}★`, label: `${RATING.source} rating` },
+			{ stat: String(RATING.count), label: `${RATING.source} reviews` },
+			{ stat: '1:1', label: 'Private sessions' },
+			openDaily ? { stat: '7', label: 'Days a week' } : { stat: 'NYC', label: 'Out-calls' }
 		]
 	},
-	marquee: ['Unwind, a little deeper', 'Swedish · Deep Tissue · Hot Stone · Reflexology', 'Upstairs on Union Street'],
-	massages: {
-		eyebrow: 'Massages',
-		title: 'Find your pressure',
-		intro: 'Three ways to spend an hour with us. Not sure which? Tell your therapist how you feel when you arrive — they’ll steer you to the right one.',
-		cards: [
-			{
-				title: 'Relax & Unwind',
-				line: 'Swedish, aromatherapy, and hot stone — long, flowing strokes and slow warmth that settle a racing mind and loosen the whole body.',
-				img: IMAGES.relaxation,
-				alt: 'A relaxation massage, the therapist’s palms gliding along a guest’s back',
-				service: 'swedish'
-			},
-			{
-				title: 'Release & Recover',
-				line: 'Deep tissue work and cupping for knotted shoulders, tight hips, and the desk-bound neck — firm, focused pressure, always at your pace.',
-				img: IMAGES.deepTissue,
-				alt: 'A therapist’s thumb and forearm pressing firmly into a guest’s back',
-				service: 'deep-tissue'
-			},
-			{
-				title: 'Feet & Pressure Points',
-				line: 'Foot reflexology and the body-and-foot combo — pressure-point work that leaves tired feet, calves, and the rest of you noticeably lighter.',
-				img: IMAGES.reflexology,
-				alt: 'Hands working the pressure points of a guest’s foot',
-				service: 'reflexology'
-			}
-		],
-		pill: 'Book This'
+	marquee: [
+		'Unwind, a little deeper',
+		'Relaxing · Therapeutic · Hot Stone · Reflexology · Reiki',
+		'Upstairs on Union Street'
+	],
+	reviews: {
+		eyebrow: 'Guest reviews',
+		title: 'In their words',
+		rating: `${RATING.score} on ${RATING.source} · ${RATING.count} reviews`,
+		google: 'Read All Reviews on Google',
+		srGoogle: 'Review from Google'
 	},
-	menu: {
-		eyebrow: 'Menu & prices',
-		title: 'Massage menu',
-		addOnsTitle: 'Add-ons',
-		addOnsNote: 'Add to any massage. Prices are per person unless noted.'
+	services: {
+		eyebrow: 'What we offer',
+		title: 'Services',
+		massageTitle: 'Massage & energy work',
+		beautyTitle: 'Beauty & body',
+		// shown in the price column for any service without `prices` yet
+		noPrice: 'Text for rates',
+		ratesNote: 'Every session is tailored, so rates depend on the service and length — text or WhatsApp for current pricing.',
+		outcallsNote: 'Prefer to stay in? Most services are also available as an out-call.',
+		outcallsLink: 'About out-calls'
 	},
 	visit: {
 		eyebrow: 'Visit',
 		title: 'Upstairs on Union Street',
 		directions: 'Get Directions',
-		labels: { call: 'Call or text', instagram: 'Instagram' },
+		labels: { call: 'Call or text', whatsapp: 'WhatsApp', instagram: 'Instagram' },
 		hoursTitle: 'Hours',
 		bookOnline: 'Book a Massage',
 		text: 'Text Us'
 	},
-	reviews: {
-		marquee: 'Guest Love',
-		eyebrow: 'Guest reviews',
-		title: 'In their words',
-		// shown while any review in business.js is still `sample: true`
-		sampleNote: 'Sample reviews shown for layout — real guest reviews will replace them.',
-		google: 'Read Reviews on Google',
-		srGoogle: 'Review from Google',
-		instagram: 'Follow on Instagram'
-	},
-	couples: {
-		eyebrow: 'For two',
-		title: 'Bring someone along.',
-		body: 'Book side-by-side massages in our couples room — same time, same calm, each with your own therapist. A birthday, an anniversary, or just a long week: it’s the easiest gift to give.',
-		price: couples
-			? couples.prices.map((p) => `${p.min} min $${p.price}`).join('  ·  ') + ' — for two'
-			: '',
-		perks: [
-			'Pick any style each — you don’t have to match',
-			'Add hot stones or aromatherapy for either guest'
-		],
-		claim: 'Book for Two',
-		see: 'See the Menu',
-		reassurance: 'Call or text to check couples-room times.',
-		imageAlt: 'A guest resting face-down with warm stones along her spine'
+	outcalls: {
+		eyebrow: 'Out-calls',
+		title: 'We’ll come to you.',
+		body: 'Can’t make it to Flushing? Book an out-call and your therapist comes to your home or hotel anywhere in New York City — the same private, unhurried session, with nowhere to be afterward.',
+		perks: ['Home and hotel in-room sessions across NYC', 'Send your neighborhood or hotel with a preferred time'],
+		claim: 'Book an Out-call',
+		whatsapp: 'Message on WhatsApp',
+		reassurance: 'Travel times and availability vary — we’ll confirm by message.',
+		imageAlt: 'A guest resting face-down with warm stones along her spine in a dim room'
 	},
 	footer: {
 		tagline: 'Unwind, a little deeper.',
-		massagesTitle: 'Massages',
+		servicesTitle: 'Services',
 		studioTitle: 'Studio',
 		studio: [
 			{ label: 'About', href: '#about' },
-			{ label: 'Massages', href: '#massages' },
-			{ label: 'Menu & Prices', href: '#menu' },
 			{ label: 'Reviews', href: '#reviews' },
-			{ label: 'Couples', href: '#couples' },
-			{ label: 'Visit', href: '#visit' }
+			{ label: 'Services', href: '#services' },
+			{ label: 'Visit', href: '#visit' },
+			{ label: 'Out-calls', href: '#outcalls' }
 		],
 		visitTitle: 'Visit',
 		hoursTitle: 'Hours',
@@ -151,26 +120,33 @@ export const COPY = {
 	booking: {
 		eyebrow: 'Book',
 		title: 'Request a Massage',
-		sub: `Pick a time and we’ll open a text to ${phone} with your request filled in — just hit send. Prefer to talk? Call us.`,
+		sub: `Fill this in and we’ll open WhatsApp or a text to ${phone} with your request ready — just hit send. Prefer to talk? Call us.`,
 		name: 'Your name',
-		service: 'Massage',
+		service: 'Service',
 		serviceAny: 'Not sure yet — help me choose',
 		length: 'Length',
+		where: 'Where',
+		whereStudio: 'At the studio',
+		whereOutcall: 'Home or hotel visit',
+		area: 'Neighborhood or hotel',
+		areaPlaceholder: 'e.g. Midtown hotel, Astoria apartment',
 		date: 'Preferred date',
 		time: 'Preferred time',
 		notes: 'Notes (optional)',
 		notesPlaceholder: 'Pressure preference, areas to focus on, anything to avoid…',
-		submit: 'Text My Request',
-		call: `Call ${PHONE.display}`,
+		whatsapp: 'Send on WhatsApp',
+		sms: 'Send as Text',
+		call: `Or call ${phone}`,
 		errName: 'Please tell us your name.',
-		successTitle: 'Your text is ready',
-		successBody: `Your messages app should open with the request filled in — send it and we’ll confirm your time. Nothing opened? Text or call ${phone}.`,
+		successTitle: 'Your message is ready',
+		successBody: `WhatsApp or your messages app should open with the request filled in — send it and we’ll confirm your time. Nothing opened? Text or call ${phone}.`,
 		done: 'Done',
-		// the SMS body; `r` is the filled-in form
+		// the message body; `r` is the filled-in form
 		message: (r) =>
 			[
-				`Hi ${NAME}! I’d like to book a massage.`,
-				`Massage: ${r.service}`,
+				`Hi ${NAME}! I’d like to book.`,
+				`Service: ${r.service}`,
+				`Where: ${r.where}`,
 				r.when && `When: ${r.when}`,
 				`Name: ${r.name}`,
 				r.notes && `Notes: ${r.notes}`
@@ -179,7 +155,7 @@ export const COPY = {
 				.join('\n')
 	},
 	seo: {
-		title: `${NAME} | Massage Spa in Flushing, Queens, NY`,
-		description: `Swedish, deep tissue, hot stone, aromatherapy, foot reflexology, prenatal, and couples massage at ${NAME} — ${ADDRESS.oneLine}. Call or text ${PHONE.display}.`
+		title: `${NAME} | Massage Studio in Flushing, Queens, NY`,
+		description: `Relaxing, therapeutic, and hot stone massage, reflexology, Reiki, facials, and waxing at ${NAME} — ${ADDRESS.oneLine}, with out-calls across NYC. ${RATING.score}★ on ${RATING.source}. Text, call, or WhatsApp ${PHONE.display}.`
 	}
 };
