@@ -7,8 +7,6 @@
 import { NAME, ADDRESS, PHONE, RATING, HOURS } from '$lib/business.js';
 
 const openDaily = HOURS.reduce((n, h) => n + h.days.length, 0) === 7;
-// the number never splits across lines inside running text
-const phone = PHONE.display.replace(' ', ' ');
 
 export const COPY = {
 	announcement: {
@@ -121,40 +119,71 @@ export const COPY = {
 			'Massage is not a substitute for medical care. Please tell your therapist about injuries, pregnancy, or health conditions before your session.'
 	},
 	booking: {
-		eyebrow: 'Book',
-		title: 'Request a Massage',
-		sub: `Fill this in and we’ll open WhatsApp or a text to ${phone} with your request ready — just hit send. Prefer to talk? Call us.`,
-		name: 'Your name',
-		service: 'Service',
-		serviceAny: 'Not sure yet — help me choose',
-		length: 'Length',
-		where: 'Where',
+		steps: ['Service', 'Date & time', 'Your details'],
+		back: 'Back',
+		close: 'Close',
+		// step 1
+		serviceTitle: 'Choose a service',
+		where: 'Where would you like your session?',
 		whereStudio: 'At the studio',
-		whereOutcall: 'Home or hotel visit',
-		area: 'Neighborhood or hotel',
-		areaPlaceholder: 'e.g. Midtown hotel, Astoria apartment',
-		date: 'Preferred date',
-		time: 'Preferred time',
+		whereStudioNote: `Union St, ${ADDRESS.city}`,
+		whereOutcall: 'Out-call',
+		whereOutcallNote: 'Your home or hotel',
+		ratesByText: 'Rates by text',
+		// step 2
+		dateTitle: 'Pick a date & time',
+		timezone: 'Times are shown in New York time (ET).',
+		tzShort: 'New York time (ET)',
+		prevWeek: 'Previous week',
+		nextWeek: 'Next week',
+		prevMonth: 'Previous month',
+		nextMonth: 'Next month',
+		showMonth: 'Show the full month',
+		showWeek: 'Show one week',
+		today: 'Today',
+		tomorrow: 'Tomorrow',
+		periods: { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' },
+		noAvailability: 'No availability',
+		// step 3
+		detailsTitle: 'Your details',
+		name: 'Full name',
+		phone: 'Phone',
+		email: 'Email (optional)',
+		address: 'Address or hotel',
+		addressPlaceholder: 'Street, apt / hotel and room number',
 		notes: 'Notes (optional)',
 		notesPlaceholder: 'Pressure preference, areas to focus on, anything to avoid…',
-		whatsapp: 'Send on WhatsApp',
-		sms: 'Send as Text',
-		call: `Or call ${phone}`,
 		errName: 'Please tell us your name.',
-		successTitle: 'Your message is ready',
-		successBody: `WhatsApp or your messages app should open with the request filled in — send it and we’ll confirm your time. Nothing opened? Text or call ${phone}.`,
-		done: 'Done',
-		// the message body; `r` is the filled-in form
+		errPhone: 'Please enter a phone number we can text.',
+		errEmail: 'Please check your email address.',
+		errAddress: 'Please add the address or hotel for your out-call.',
+		fine: 'We’ll confirm your time by text. Nothing is charged online.',
+		confirm: 'Confirm Booking',
+		// summary panel
+		summaryTitle: 'Appointment summary',
+		edit: 'Edit',
+		pickService: 'No service chosen yet',
+		pickTime: 'Date & time not chosen yet',
+		// after Confirm
+		doneTitle: 'Almost done!',
+		doneBody: 'WhatsApp is open with your booking request — tap send and we’ll text you to confirm your time.',
+		doneFallback: 'WhatsApp didn’t open?',
+		doneFallbackLink: 'Open it here',
+		// the message the studio receives; `r` is the finished request
 		message: (r) =>
 			[
-				`Hi ${NAME}! I’d like to book.`,
+				`Hi ${NAME}! I’d like to book an appointment.`,
+				'',
 				`Service: ${r.service}`,
+				`When: ${r.when}`,
 				`Where: ${r.where}`,
-				r.when && `When: ${r.when}`,
+				'',
 				`Name: ${r.name}`,
-				r.notes && `Notes: ${r.notes}`
+				`Phone: ${r.phone}`,
+				r.email ? `Email: ${r.email}` : null,
+				r.notes ? `Notes: ${r.notes}` : null
 			]
-				.filter(Boolean)
+				.filter((line) => line !== null)
 				.join('\n')
 	},
 	seo: {

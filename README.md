@@ -41,7 +41,7 @@ pnpm preview       # serve the build
 | Logo mark | `static/assets/brand/logo-mark.svg` (traced from `docs/brand/logo-original.png`); favicon in `static/favicon.svg` |
 | Colours and fonts | `:root` tokens in [`src/app.css`](src/app.css); font request in [`src/app.html`](src/app.html) |
 | Layout and section styles | [`src/lib/SitePage.svelte`](src/lib/SitePage.svelte) (markup + scoped `il-*` CSS) |
-| Booking form behaviour | [`src/lib/BookingModal.svelte`](src/lib/BookingModal.svelte) |
+| Booking form behaviour | [`src/lib/BookingModal.svelte`](src/lib/BookingModal.svelte); slot rules in `business.js` — `BOOKING` |
 
 Every fact is stored once. The page, booking form, footer and JSON-LD schema
 are generated from `business.js`, so changing a price or an hours row there
@@ -67,12 +67,27 @@ docs/content-brief.md      sources, open questions for the client
 
 ## How booking works
 
-There is no backend. Every **Book** button opens a short form (name, service,
-studio or home/hotel visit, preferred date/time, notes). **Send on WhatsApp**
-opens WhatsApp (app or WhatsApp Web) with the request filled in — the studio's
-own booking link is WhatsApp — and **Send as Text** opens the phone's messages
-app. Either way it reaches the studio's real phone when the guest hits send. A
-service's Book button preselects it; "Book an Out-call" preselects a visit.
+Every **Book** button opens a three-step dialog
+([`BookingModal.svelte`](src/lib/BookingModal.svelte)):
+
+1. **Service** — pick a service, and *At the studio* or *Out-call*.
+2. **Date & time** — a week strip (expands to a month) and Morning /
+   Afternoon / Evening slots, in New York time.
+3. **Your details** — name, phone, email (optional), address (out-calls
+   only), notes.
+
+Picking a service or a time moves on by itself; **Confirm Booking** is the
+only action button. A summary panel (right on desktop, top on phones) lets the
+guest jump back to edit. A service's own Book button skips straight to step 2.
+
+There is **no booking backend**. Slots are generated from `HOURS` using
+`BOOKING` in `business.js` (30-minute slots, a session must end by closing,
+1 hour notice for same-day, 60 days ahead) — they are *not* live
+availability. Confirm opens WhatsApp — the studio's own booking channel — with
+the full request filled in; the guest taps send and the studio confirms by
+message. To receive requests without the WhatsApp step, replace `deliver()` in
+the component with a form service (e.g. Formspree or Web3Forms → the studio's
+email) or embed a real scheduler (Square Appointments, Vagaro, Fresha…).
 
 ## Before launch
 

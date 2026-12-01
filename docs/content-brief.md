@@ -30,6 +30,7 @@ Sources checked 2026-12-01.
 | Logo subline | The file reads "MASAJES · HUANCAYO – LIMA" (Peru). It's left off the site; ask whether it should appear. |
 | Unit note | "Unit 2R — one flight up." assumes #2R = second floor. Confirm, and ask about the entrance/buzzer. |
 | Out-call area | Copy says "anywhere in New York City" (Instagram mentions Manhattan hotel in-room sessions). Confirm the boroughs and any travel fee. |
+| Booking delivery | The booking form's Confirm button opens WhatsApp with the request. Ask whether they'd rather receive requests by email (form service) or use a real scheduler with live availability. Also confirm slot rules: 30-min starts, 1 h same-day notice, 60 days ahead. |
 | Therapist names | Reviews mention Paty and Linda. The site names no one; add a short team note if they'd like. |
 | Photos | Free-license stock (see `static/assets/images/README.md`). Ask for real photos of the room and entrance. |
 | Email | Not shown. Add one if they want it. |

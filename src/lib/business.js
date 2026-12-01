@@ -70,6 +70,17 @@ export const HOURS = [
 ];
 export const HOURS_NOTE = 'By appointment — text, call, or WhatsApp to book your time.';
 
+// Booking calendar. Time slots are generated from HOURS — the form collects
+// a request and the studio confirms it by message, so these only shape what
+// a guest can pick.
+export const BOOKING = {
+	timeZone: 'America/New_York',
+	slotMinutes: 30, // a slot every half hour
+	sessionMinutes: 60, // latest start = closing time − this
+	leadMinutes: 60, // today, the earliest slot is at least this far out
+	daysAhead: 60 // how far ahead guests can book
+};
+
 /** "23:00" → "11:00 PM" */
 export function formatTime(hhmm) {
 	const [h, m] = hhmm.split(':').map(Number);
