@@ -185,6 +185,7 @@ html.bk-lock,html.bk-lock body{overflow:hidden}
 .bk-field input::placeholder,.bk-field textarea::placeholder{color:#8c8195}
 .bk-field.invalid input,.bk-field.invalid textarea{border-color:#b3261e}
 .bk-err{font-size:12.5px;color:#b3261e}
+.bk-count{align-self:flex-end;font-size:12.5px;color:var(--ink-soft)}
 
 /* ---------- footer: the one finishing button ---------- */
 .bk-foot{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:18px;padding:16px 26px;border-top:1px solid rgba(94,43,136,.12);background:var(--card)}

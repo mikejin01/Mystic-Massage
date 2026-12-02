@@ -12,6 +12,7 @@
 	// service if they want requests to arrive without the WhatsApp step.
 	import { tick, untrack } from 'svelte';
 	import { booking, closeBooking } from '$lib/booking.svelte.js';
+	import { mask } from '$lib/actions.js';
 	import { PHONE, SERVICES, HOURS, BOOKING, serviceById, formatTime } from '$lib/business.js';
 	import { COPY } from '$lib/copy.js';
 
@@ -193,14 +194,38 @@
 		monthStart = monthOf(weekDays.includes(day) ? day : weekStart);
 	}
 
+	/* ---------- field formats, applied as the guest types (see `mask`) ---------- */
+	// spaces collapsed and never leading, characters matching `bad` removed
+	const clean = (v, bad, max) =>
+		v.replace(/\s+/g, ' ').replace(bad, '').replace(/ {2,}/g, ' ').replace(/^ /, '').slice(0, max);
+	// letters in any script, plus the marks names use: ' ’ - .
+	const formatName = (v) => clean(v, /[^\p{L}\p{M} '’.-]/gu, 60);
+	// letters, numbers and the punctuation addresses use: # , . ' ’ - / & ( )
+	const formatAddress = (v) => clean(v, /[^\p{L}\p{M}\p{N} #,.'’\/&()-]/gu, 120);
+	// US numbers: digits only, a leading country-code 1 dropped, shown as (xxx) xxx-xxxx
+	function formatPhone(v) {
+		const d = v.replace(/\D/g, '').replace(/^1/, '').slice(0, 10);
+		if (d.length > 6) return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+		if (d.length > 3) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+		return d && `(${d}`;
+	}
+	// no spaces, only characters an address can hold, one @, a plain domain after it
+	function formatEmail(v) {
+		const s = v.replace(/[^\w.!#$%&'*+/=?^`{|}~@-]/g, '').replace(/\.{2,}/g, '.').slice(0, 254);
+		const at = s.indexOf('@');
+		return at < 0 ? s : s.slice(0, at + 1) + s.slice(at + 1).replace(/[^a-z0-9.-]/gi, '');
+	}
+	const NOTES_MAX = 500;
+
 	/* ---------- confirm ---------- */
-	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+	const EMAIL = /^[^@]+@([a-z0-9-]+\.)+[a-z]{2,}$/i;
+	const US_PHONE = /^[2-9]\d{2}[2-9]\d{6}$/; // area code and exchange never start with 0 or 1
 	function validate() {
 		const e = {};
-		if (!name.trim()) e.name = C.errName;
-		if (phone.replace(/\D/g, '').length < 10) e.phone = C.errPhone;
-		if (email.trim() && !EMAIL.test(email.trim())) e.email = C.errEmail;
-		if (where === 'outcall' && !address.trim()) e.address = C.errAddress;
+		if ((name.match(/\p{L}/gu) ?? []).length < 2) e.name = C.errName;
+		if (!US_PHONE.test(phone.replace(/\D/g, ''))) e.phone = C.errPhone;
+		if (email && !EMAIL.test(email)) e.email = C.errEmail;
+		if (where === 'outcall' && (address.trim().length < 5 || !/\p{L}/u.test(address))) e.address = C.errAddress;
 		errors = e;
 		return Object.keys(e).length === 0;
 	}
@@ -420,29 +445,31 @@
 						<form id="bk-form" class="bk-form" onsubmit={confirm} novalidate>
 							<div class="bk-field full" class:invalid={errors.name}>
 								<label for="bk-name">{C.name}</label>
-								<input id="bk-name" bind:value={name} oninput={() => clearError('name')} autocomplete="name" />
+								<input id="bk-name" use:mask={formatName} bind:value={name} oninput={() => clearError('name')} autocomplete="name" autocapitalize="words" spellcheck="false" />
 								{#if errors.name}<span class="bk-err">{errors.name}</span>{/if}
 							</div>
 							<div class="bk-field" class:invalid={errors.phone}>
 								<label for="bk-phone">{C.phone}</label>
-								<input id="bk-phone" type="tel" inputmode="tel" bind:value={phone} oninput={() => clearError('phone')} autocomplete="tel" />
+								<input id="bk-phone" type="tel" inputmode="tel" use:mask={formatPhone} bind:value={phone} oninput={() => clearError('phone')} placeholder={C.phonePlaceholder} autocomplete="tel" />
 								{#if errors.phone}<span class="bk-err">{errors.phone}</span>{/if}
 							</div>
 							<div class="bk-field" class:invalid={errors.email}>
 								<label for="bk-email">{C.email}</label>
-								<input id="bk-email" type="email" inputmode="email" bind:value={email} oninput={() => clearError('email')} autocomplete="email" />
+								<!-- type="text": type="email" has no caret API, which `mask` needs -->
+								<input id="bk-email" inputmode="email" use:mask={formatEmail} bind:value={email} oninput={() => clearError('email')} placeholder={C.emailPlaceholder} autocomplete="email" autocapitalize="off" spellcheck="false" />
 								{#if errors.email}<span class="bk-err">{errors.email}</span>{/if}
 							</div>
 							{#if where === 'outcall'}
 								<div class="bk-field full" class:invalid={errors.address}>
 									<label for="bk-address">{C.address}</label>
-									<input id="bk-address" bind:value={address} oninput={() => clearError('address')} placeholder={C.addressPlaceholder} autocomplete="street-address" />
+									<input id="bk-address" use:mask={formatAddress} bind:value={address} oninput={() => clearError('address')} placeholder={C.addressPlaceholder} autocomplete="street-address" />
 									{#if errors.address}<span class="bk-err">{errors.address}</span>{/if}
 								</div>
 							{/if}
 							<div class="bk-field full">
 								<label for="bk-notes">{C.notes}</label>
-								<textarea id="bk-notes" bind:value={notes} placeholder={C.notesPlaceholder} rows="3"></textarea>
+								<textarea id="bk-notes" bind:value={notes} placeholder={C.notesPlaceholder} rows="3" maxlength={NOTES_MAX}></textarea>
+								{#if NOTES_MAX - notes.length <= 100}<span class="bk-count" aria-live="polite">{C.notesLeft(NOTES_MAX - notes.length)}</span>{/if}
 							</div>
 						</form>
 					{/if}

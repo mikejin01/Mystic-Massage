@@ -80,3 +80,58 @@ export function scrolled(node, offset = 40) {
 		}
 	};
 }
+
+/**
+ * Keeps a text field in shape as the guest types, pastes or autofills: every
+ * edit goes through `format` (raw value → clean value), so characters it
+ * drops never show, and the caret stays where it was. Deleting a character
+ * `format` adds back (the "-" in a phone number) deletes the one beyond it.
+ * Listens in the capture phase so `bind:value` receives the clean value.
+ * `format` must be prefix-stable: format(a + b) starts with format(a).
+ * Use on text/tel inputs; type="email" has no caret API.
+ * @param {HTMLInputElement} node
+ * @param {(value: string) => string} format
+ */
+export function mask(node, format) {
+	let before = node.value;
+	let collapsed = true;
+	const remember = () => {
+		before = node.value;
+		collapsed = node.selectionStart === node.selectionEnd;
+	};
+	/** @param {InputEvent} e */
+	const apply = (e) => {
+		if (e.isComposing) return; // let an IME finish; compositionend re-runs this
+		let raw = node.value;
+		let caret = node.selectionStart ?? raw.length;
+		const back = e.inputType === 'deleteContentBackward';
+		if (collapsed && (back || e.inputType === 'deleteContentForward') && format(raw) === before) {
+			const at = back ? caret - 1 : caret;
+			if (at >= 0 && at < raw.length) {
+				raw = raw.slice(0, at) + raw.slice(at + 1);
+				caret = back ? at : caret;
+			}
+		}
+		const next = format(raw);
+		if (next !== node.value) {
+			node.value = next;
+			const pos = format(raw.slice(0, caret)).length;
+			node.setSelectionRange?.(pos, pos);
+		}
+	};
+	const settle = () => node.dispatchEvent(new Event('input', { bubbles: true }));
+	node.addEventListener('beforeinput', remember);
+	node.addEventListener('input', apply, true);
+	node.addEventListener('compositionend', settle);
+	return {
+		/** @param {(value: string) => string} f */
+		update(f) {
+			format = f;
+		},
+		destroy() {
+			node.removeEventListener('beforeinput', remember);
+			node.removeEventListener('input', apply, true);
+			node.removeEventListener('compositionend', settle);
+		}
+	};
+}
